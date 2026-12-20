@@ -1,0 +1,214 @@
+---
+export interface SidebarTreeItem {
+  type: "folder" | "doc";
+  label: string;
+  href: string | null;
+  docCount: number;
+  children: SidebarTreeItem[];
+}
+
+interface Props {
+  items: SidebarTreeItem[];
+  currentPath: string;
+}
+
+const { items, currentPath } = Astro.props;
+
+function normalize(path: string | null): string {
+  if (!path) return "";
+  return path.replace(/\/$/, "");
+}
+
+function containsCurrent(item: SidebarTreeItem, cur: string): boolean {
+  const normHref = normalize(item.href);
+  if (normHref && (cur === normHref || cur.startsWith(normHref + "/"))) {
+    return true;
+  }
+  return item.children.some((c) => containsCurrent(c, cur));
+}
+---
+
+<ul class="sb-children">
+  {
+    items.map((item) => {
+      const normHref = normalize(item.href);
+      const isCurrent = Boolean(normHref && currentPath === normHref);
+      const isBranchActive =
+        item.type === "folder" && containsCurrent(item, currentPath);
+
+      if (item.type === "folder") {
+        return (
+          <li class="sb-folder-li">
+            <details class="sb-folder" open={isBranchActive}>
+              <summary
+                class:list={[
+                  "sb-folder-summary",
+                  { "is-active-branch": isBranchActive },
+                ]}
+              >
+                {item.href ? (
+                  <a
+                    href={item.href}
+                    class:list={[
+                      "sb-folder-link",
+                      { "is-current": isCurrent },
+                    ]}
+                    aria-current={isCurrent ? "page" : undefined}
+                  >
+                    {item.label}
+                  </a>
+                ) : (
+                  <span class="sb-folder-label">{item.label}</span>
+                )}
+                <span class="sb-folder-right">
+                  <span class="sb-count">{item.docCount}</span>
+                  <svg
+                    class="sb-caret"
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <polyline points="9 18 15 12 9 6" />
+                  </svg>
+                </span>
+              </summary>
+              <Astro.self items={item.children} currentPath={currentPath} />
+            </details>
+          </li>
+        );
+      }
+
+      return (
+        <li class="sb-doc-li">
+          <a
+            href={item.href ?? "#"}
+            class:list={["sb-doc-link", { "is-current": isCurrent }]}
+            aria-current={isCurrent ? "page" : undefined}
+          >
+            {item.label}
+          </a>
+        </li>
+      );
+    })
+  }
+</ul>
+
+<style>
+  .sb-children {
+    list-style: none;
+    margin: 0.15rem 0 0.25rem 0.55rem;
+    padding: 0 0 0 0.65rem;
+    border-left: 1px solid var(--t-border);
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .sb-folder-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+    padding: 0.28rem 0.4rem;
+    border-radius: 6px;
+    cursor: pointer;
+    list-style: none;
+    font-size: 0.78rem;
+    font-weight: 450;
+    color: var(--t-text-muted);
+    transition:
+      background var(--t-duration-fast) var(--t-ease),
+      color var(--t-duration-fast) var(--t-ease);
+  }
+
+  .sb-folder-summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .sb-folder-summary:hover {
+    background: var(--t-accent-glow);
+    color: var(--t-text);
+  }
+
+  .sb-folder-summary.is-active-branch {
+    font-weight: 650;
+    color: var(--t-text);
+  }
+
+  .sb-folder-link,
+  .sb-folder-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-decoration: none;
+    color: inherit;
+    flex: 1;
+  }
+
+  .sb-folder-link:hover {
+    color: var(--t-accent-light);
+  }
+
+  .sb-folder-link.is-current {
+    color: var(--t-accent-light);
+  }
+
+  .sb-folder-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    flex-shrink: 0;
+  }
+
+  .sb-count {
+    font-size: 0.68rem;
+    font-family: ui-monospace, "SF Mono", "Fira Code", monospace;
+    color: var(--t-text-muted);
+    font-weight: 400;
+  }
+
+  .sb-caret {
+    color: var(--t-text-muted);
+    transition: transform 0.18s ease;
+    flex-shrink: 0;
+  }
+
+  .sb-folder[open] > .sb-folder-summary .sb-caret {
+    transform: rotate(90deg);
+  }
+
+  .sb-doc-link {
+    display: block;
+    padding: 0.28rem 0.45rem;
+    border-radius: 6px;
+    font-size: 0.775rem;
+    font-weight: 400;
+    line-height: 1.4;
+    color: var(--t-text-muted);
+    text-decoration: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition:
+      background var(--t-duration-fast) var(--t-ease),
+      color var(--t-duration-fast) var(--t-ease);
+  }
+
+  .sb-doc-link:hover {
+    color: var(--t-text);
+    background: var(--t-accent-glow);
+  }
+
+  .sb-doc-link.is-current {
+    color: var(--t-accent-light);
+    background: var(--t-accent-glow);
+    font-weight: 600;
+  }
+</style>

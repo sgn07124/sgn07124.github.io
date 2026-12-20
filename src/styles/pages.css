@@ -15,7 +15,7 @@
   --color-accent:       var(--t-accent);
   --color-accent-light: var(--t-accent-light);
   --color-accent-glow:  var(--t-accent-glow);
-  --max-width: 800px;
+  --max-width: 1080px;
 }
 
 [data-theme='light'] {

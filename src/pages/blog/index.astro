@@ -3,6 +3,9 @@ import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
 import BlogTree from "../../components/BlogTree.astro";
 ---
 
-<StarlightPage frontmatter={{ title: "Blog" }} hasSidebar={false}>
+<StarlightPage
+  frontmatter={{ title: "Blog", tableOfContents: false }}
+  hasSidebar={false}
+>
   <BlogTree />
 </StarlightPage>

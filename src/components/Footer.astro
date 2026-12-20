@@ -1,5 +1,6 @@
 ---
 import type { Props } from "@astrojs/starlight/props";
+import { getCollection } from "astro:content";
 import Default from "@astrojs/starlight/components/Footer.astro";
 import Giscus from "./Giscus.astro";
 import { getHue } from "../data/tagColors";
@@ -7,22 +8,40 @@ import { getHue } from "../data/tagColors";
 const { entry } = Astro.props;
 const routeEntry = Astro.locals.starlightRoute?.entry;
 
-// Show Giscus on docs and blog pages, not on splash/landing/index pages
+const entryId = routeEntry?.id ?? entry?.id ?? "";
+const filePath = (routeEntry as { filePath?: string } | undefined)?.filePath ?? "";
+const isIndexFile = /(?:^|\/)index\.mdx?$/.test(filePath);
+
 const isSplash = entry?.data?.template === "splash";
 const isAbout = Astro.url.pathname.startsWith("/about");
-const isIndexPage = /^\/(blog|docs)\/?$/.test(Astro.url.pathname);
-const showGiscus = !isSplash && !isAbout && !isIndexPage;
 
-// Show tags on docs content pages (blog tags are handled by starlight-blog)
-const entryId = routeEntry?.id ?? entry?.id;
-const isDocsPage = entryId?.startsWith("docs/");
-const docsTags = isDocsPage
+// Individual blog post
+const isBlogPost =
+  entryId.startsWith("blog/") &&
+  !isIndexFile &&
+  Boolean((routeEntry?.data as Record<string, unknown> | undefined)?.date);
+
+// Individual docs leaf page (not /docs/, not subcategory index, not nested folder index)
+let isDocsLeaf = false;
+if (entryId.startsWith("docs/") && !isIndexFile) {
+  const parts = entryId.split("/");
+  if (parts.length >= 3) {
+    const childEntries = await getCollection("docs", ({ id }) =>
+      id.startsWith(`${entryId}/`),
+    );
+    isDocsLeaf = childEntries.length === 0;
+  }
+}
+
+const showGiscus = !isSplash && !isAbout && (isDocsLeaf || isBlogPost);
+
+// Show tags only on leaf docs pages (blog tags are handled by starlight-blog)
+const docsTags = isDocsLeaf
   ? ((routeEntry?.data as Record<string, unknown>)?.tags as
       | string[]
       | undefined)
   : undefined;
-const showDocsTags =
-  isDocsPage && docsTags && docsTags.length > 0 && !isIndexPage;
+const showDocsTags = isDocsLeaf && Boolean(docsTags && docsTags.length > 0);
 ---
 
 <Default {...Astro.props} />

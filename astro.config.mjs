@@ -211,6 +211,7 @@ export default defineConfig({
 				Pagination: './src/components/Pagination.astro',
 				SocialIcons: './src/components/SocialIcons.astro',
 				SiteTitle: './src/components/SiteTitle.astro',
+				ThemeSelect: './src/components/ThemeSelect.astro',
 			},
 			customCss: ['./src/styles/custom.css'],
 		}), 

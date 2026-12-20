@@ -11,17 +11,18 @@
     .site-title {
       align-items: center;
       gap: 0.5rem;
-      font-size: var(--sl-text-h4);
-      font-weight: 600;
-      color: var(--sl-color-text-accent);
+      font-size: 1.125rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--t-text);
       text-decoration: none;
       white-space: nowrap;
       min-width: 0;
+      transition: color var(--t-duration) var(--t-ease);
     }
 
-    .site-icon {
-      flex-shrink: 0;
-      border-radius: 4px;
+    .site-title:hover {
+      color: var(--t-accent-light);
     }
 
     span {

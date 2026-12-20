@@ -1,0 +1,198 @@
+---
+/**
+ * Unified segmented theme switcher (Auto / Dark / Light).
+ * Used both as Starlight's ThemeSelect override and inside PageLayout.astro
+ * so every page shares the exact same control and localStorage state.
+ */
+---
+
+<vlow-theme-select class="theme-switcher" role="group" aria-label="테마 선택">
+  <button
+    type="button"
+    class="theme-opt"
+    data-theme-value="auto"
+    aria-label="자동 테마"
+    title="자동"
+    aria-pressed="false"
+  >
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+      <line x1="8" y1="21" x2="16" y2="21"></line>
+      <line x1="12" y1="17" x2="12" y2="21"></line>
+    </svg>
+  </button>
+  <button
+    type="button"
+    class="theme-opt"
+    data-theme-value="dark"
+    aria-label="다크 테마"
+    title="다크"
+    aria-pressed="false"
+  >
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+    </svg>
+  </button>
+  <button
+    type="button"
+    class="theme-opt"
+    data-theme-value="light"
+    aria-label="라이트 테마"
+    title="라이트"
+    aria-pressed="false"
+  >
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="4"></circle>
+      <path d="M12 2v2"></path>
+      <path d="M12 20v2"></path>
+      <path d="m4.93 4.93 1.41 1.41"></path>
+      <path d="m17.66 17.66 1.41 1.41"></path>
+      <path d="M2 12h2"></path>
+      <path d="M20 12h2"></path>
+      <path d="m6.34 17.66-1.41 1.41"></path>
+      <path d="m19.07 4.93-1.41 1.41"></path>
+    </svg>
+  </button>
+</vlow-theme-select>
+
+<script>
+  type Theme = "auto" | "dark" | "light";
+  const STORAGE_KEY = "starlight-theme";
+
+  const parseTheme = (v: unknown): Theme =>
+    v === "dark" || v === "light" ? v : "auto";
+
+  const loadTheme = (): Theme =>
+    parseTheme(
+      typeof localStorage !== "undefined" && localStorage.getItem(STORAGE_KEY),
+    );
+
+  const getSystemTheme = (): "dark" | "light" =>
+    window.matchMedia("(prefers-color-scheme: light)").matches
+      ? "light"
+      : "dark";
+
+  function syncAllPickers(theme: Theme) {
+    document
+      .querySelectorAll<HTMLElement>("vlow-theme-select")
+      .forEach((picker) => {
+        picker
+          .querySelectorAll<HTMLButtonElement>("[data-theme-value]")
+          .forEach((btn) => {
+            const active = btn.dataset.themeValue === theme;
+            btn.setAttribute("aria-pressed", String(active));
+            btn.classList.toggle("is-active", active);
+          });
+      });
+  }
+
+  function applyTheme(theme: Theme, persist = false) {
+    const resolved = theme === "auto" ? getSystemTheme() : theme;
+    document.documentElement.dataset.theme = resolved;
+    if (persist && typeof localStorage !== "undefined") {
+      localStorage.setItem(
+        STORAGE_KEY,
+        theme === "dark" || theme === "light" ? theme : "",
+      );
+    }
+    syncAllPickers(theme);
+  }
+
+  if (!customElements.get("vlow-theme-select")) {
+    window
+      .matchMedia("(prefers-color-scheme: light)")
+      .addEventListener("change", () => {
+        if (loadTheme() === "auto") applyTheme("auto", false);
+      });
+
+    class VlowThemeSelect extends HTMLElement {
+      connectedCallback() {
+        syncAllPickers(loadTheme());
+        this.querySelectorAll<HTMLButtonElement>("[data-theme-value]").forEach(
+          (btn) => {
+            btn.addEventListener("click", () => {
+              const next = parseTheme(btn.dataset.themeValue);
+              applyTheme(next, true);
+            });
+          },
+        );
+      }
+    }
+    customElements.define("vlow-theme-select", VlowThemeSelect);
+  }
+</script>
+
+<style>
+  .theme-switcher {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 8px;
+    background: var(--t-surface-high);
+    border: 1px solid var(--t-border);
+    flex-shrink: 0;
+  }
+
+  .theme-opt {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.7rem;
+    height: 1.7rem;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--t-text-muted);
+    cursor: pointer;
+    transition:
+      color var(--t-duration-fast) var(--t-ease),
+      background var(--t-duration-fast) var(--t-ease),
+      box-shadow var(--t-duration-fast) var(--t-ease);
+  }
+
+  .theme-opt:hover {
+    color: var(--t-text);
+  }
+
+  .theme-opt.is-active {
+    background: var(--t-surface);
+    color: var(--t-accent-light);
+    box-shadow: var(--t-shadow-sm);
+  }
+
+  :global([data-theme="light"]) .theme-opt.is-active {
+    color: var(--t-accent);
+  }
+</style>

@@ -9,17 +9,18 @@ interface Props {
 
 const { date, lastUpdated, authors = [] } = Astro.props;
 
+const primaryDate = date ?? lastUpdated;
 const showLastUpdated =
   lastUpdated && date && lastUpdated.toISOString() !== date.toISOString();
 ---
 
 {
-  (date || authors.length > 0) && (
+  (primaryDate || authors.length > 0) && (
     <div class="metadata not-content">
-      {date && (
-        <div class="dates">
-          <time datetime={date.toISOString()}>
-            {Astro.locals.t("starlightBlog.post.date", { date })}
+      {primaryDate && (
+        <span class="dates">
+          <time datetime={primaryDate.toISOString()}>
+            {Astro.locals.t("starlightBlog.post.date", { date: primaryDate })}
           </time>
           {showLastUpdated && (
             <span
@@ -30,78 +31,79 @@ const showLastUpdated =
               })}
             />
           )}
-        </div>
+        </span>
+      )}
+      {primaryDate && authors.length > 0 && (
+        <span class="meta-sep" aria-hidden="true">
+          ·
+        </span>
       )}
       {authors.length > 0 && (
-        <div class="authors">
-          {authors.map((author) => {
+        <span class="authors">
+          {authors.map((author, idx) => {
             const isLink = author.url !== undefined;
-            const Element = isLink ? "a" : "div";
             return (
-              <Element href={isLink ? author.url : undefined} class="author">
-                <div class="text">
-                  <div class="name">{author.name}</div>
-                  {author.title && <div class="title">{author.title}</div>}
-                </div>
-              </Element>
+              <>
+                {idx > 0 && <span class="author-comma">, </span>}
+                {isLink ? (
+                  <a href={author.url} class="author">
+                    {author.name}
+                  </a>
+                ) : (
+                  <span class="author">{author.name}</span>
+                )}
+              </>
             );
           })}
-        </div>
+        </span>
       )}
     </div>
   )
 }
 
 <style>
-  /* Mirrors starlight-blog Metadata.astro + Author.astro */
   .metadata {
     display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-
-  .dates {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+    margin-top: 0.5rem;
     font-size: var(--sl-text-sm);
-  }
-
-  .metadata-alt {
     color: var(--sl-color-gray-3);
   }
 
-  .authors {
-    display: flex;
+  .dates {
+    display: inline-flex;
     flex-wrap: wrap;
-    gap: 0.75rem 1rem;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  .metadata-alt {
+    color: inherit;
+  }
+
+  .meta-sep {
+    opacity: 0.6;
+    user-select: none;
+  }
+
+  .authors {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
   }
 
   .author {
-    align-items: center;
-    display: flex;
-    gap: 0.5rem;
-    line-height: var(--sl-line-height-headings);
+    color: inherit;
     text-decoration: none;
+    font-weight: 500;
+    transition: color 0.15s ease;
   }
 
-  .text {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .name {
-    font-size: var(--sl-text-base);
-    font-weight: 600;
-  }
-
-  a.author .name {
-    color: var(--sl-color-text-accent);
-  }
-
-  a.author:hover .name {
-    color: var(--sl-color-text);
-  }
-
-  .title {
-    font-size: var(--sl-text-xs);
-    color: var(--sl-color-text);
+  a.author:hover {
+    color: var(--t-text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 </style>

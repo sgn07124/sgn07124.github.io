@@ -1,0 +1,377 @@
+---
+/**
+ * Standalone Pagefind search button + modal for non-Starlight pages
+ * (Home, About) using PageLayout.astro.
+ * Visually identical to Starlight's Search bar and shares the same
+ * Pagefind index generated at build time.
+ */
+---
+
+<page-search>
+  <button
+    type="button"
+    data-open-modal
+    aria-label="검색"
+    aria-keyshortcuts="Control+K"
+  >
+    <svg
+      class="search-icon"
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="11" cy="11" r="8"></circle>
+      <path d="m21 21-4.3-4.3"></path>
+    </svg>
+    <span class="search-label" aria-hidden="true">검색</span>
+    <kbd class="search-kbd" style="display: none;">
+      <kbd>Ctrl</kbd><kbd>K</kbd>
+    </kbd>
+  </button>
+
+  <dialog aria-label="검색">
+    <div class="dialog-frame">
+      <button type="button" data-close-modal>취소</button>
+      {
+        import.meta.env.DEV ? (
+          <div class="dev-warning">
+            <p>
+              검색 기능은 프로덕션 빌드(<code>npm run build</code>) 이후
+              사용할 수 있습니다.
+            </p>
+          </div>
+        ) : (
+          <div class="search-container">
+            <div id="page__search" />
+          </div>
+        )
+      }
+    </div>
+  </dialog>
+</page-search>
+
+<script is:inline>
+  (() => {
+    const openBtn = document.querySelector("page-search button[data-open-modal]");
+    const shortcut = openBtn?.querySelector(".search-kbd");
+    if (!openBtn || !(shortcut instanceof HTMLElement)) return;
+    const platformKey = shortcut.querySelector("kbd");
+    if (platformKey && /(Mac|iPhone|iPod|iPad)/i.test(navigator.platform)) {
+      platformKey.textContent = "⌘";
+      openBtn.setAttribute("aria-keyshortcuts", "Meta+K");
+    }
+    shortcut.style.display = "";
+  })();
+</script>
+
+<script>
+  class PageSearch extends HTMLElement {
+    constructor() {
+      super();
+      const openBtn = this.querySelector<HTMLButtonElement>(
+        "button[data-open-modal]",
+      )!;
+      const closeBtn = this.querySelector<HTMLButtonElement>(
+        "button[data-close-modal]",
+      )!;
+      const dialog = this.querySelector("dialog")!;
+      const dialogFrame = this.querySelector(".dialog-frame")!;
+
+      const onClick = (event: MouseEvent) => {
+        const isLink = "href" in (event.target || {});
+        if (
+          isLink ||
+          (document.body.contains(event.target as Node) &&
+            !dialogFrame.contains(event.target as Node))
+        ) {
+          closeModal();
+        }
+      };
+
+      const openModal = (event?: MouseEvent) => {
+        dialog.showModal();
+        document.body.toggleAttribute("data-search-modal-open", true);
+        this.querySelector("input")?.focus();
+        event?.stopPropagation();
+        window.addEventListener("click", onClick);
+      };
+
+      const closeModal = () => dialog.close();
+
+      openBtn.addEventListener("click", openModal);
+      closeBtn.addEventListener("click", closeModal);
+
+      dialog.addEventListener("close", () => {
+        document.body.toggleAttribute("data-search-modal-open", false);
+        window.removeEventListener("click", onClick);
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+          dialog.open ? closeModal() : openModal();
+          e.preventDefault();
+        }
+      });
+
+      window.addEventListener("DOMContentLoaded", () => {
+        if (import.meta.env.DEV) return;
+        const onIdle = window.requestIdleCallback || ((cb) => setTimeout(cb, 1));
+        onIdle(async () => {
+          // @ts-expect-error — Missing types for @pagefind/default-ui package.
+          const { PagefindUI } = await import("@pagefind/default-ui");
+          new PagefindUI({
+            element: "#page__search",
+            baseUrl: import.meta.env.BASE_URL,
+            bundlePath:
+              import.meta.env.BASE_URL.replace(/\/$/, "") + "/pagefind/",
+            showImages: false,
+            showSubResults: true,
+            translations: {
+              placeholder: "검색",
+              clear_search: "지우기",
+              load_more: "더 보기",
+              search_label: "이 사이트 검색",
+              zero_results: "[SEARCH_TERM]에 대한 검색 결과가 없습니다.",
+              many_results: "[SEARCH_TERM]에 대한 [COUNT]개의 결과",
+              one_result: "[SEARCH_TERM]에 대한 [COUNT]개의 결과",
+            },
+          });
+        });
+      });
+    }
+  }
+
+  if (!customElements.get("page-search")) {
+    customElements.define("page-search", PageSearch);
+  }
+</script>
+
+<style>
+  page-search {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+  }
+
+  button[data-open-modal] {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    height: 2.25rem;
+    border-radius: 8px;
+    border: 1px solid var(--t-border);
+    background: var(--t-surface-high);
+    color: var(--t-text-muted);
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 0.84rem;
+    padding: 0 0.5rem;
+    transition:
+      border-color var(--t-duration-fast) var(--t-ease),
+      color var(--t-duration-fast) var(--t-ease),
+      background var(--t-duration-fast) var(--t-ease);
+  }
+
+  button[data-open-modal]:hover {
+    border-color: var(--t-border-hover);
+    color: var(--t-text);
+  }
+
+  .search-icon {
+    flex-shrink: 0;
+  }
+
+  .search-label,
+  .search-kbd {
+    display: none;
+  }
+
+  @media (min-width: 50rem) {
+    button[data-open-modal] {
+      width: clamp(13rem, 26vw, 22rem);
+      padding: 0 0.5rem 0 0.75rem;
+    }
+
+    .search-label {
+      display: inline;
+    }
+
+    .search-kbd {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.2rem;
+      margin-inline-start: auto;
+      padding: 0.12rem 0.4rem;
+      border-radius: 5px;
+      background: var(--t-surface);
+      border: 1px solid var(--t-border);
+      color: var(--t-text-muted);
+      font-size: 0.7rem;
+      font-family: inherit;
+      line-height: 1.3;
+    }
+
+    .search-kbd kbd {
+      font-family: inherit;
+    }
+  }
+
+  dialog {
+    margin: 0;
+    padding: 0;
+    background: var(--t-surface);
+    color: var(--t-text);
+    border: 1px solid var(--t-border);
+    width: 100%;
+    max-width: 100%;
+    height: 100%;
+    max-height: 100%;
+    box-shadow: var(--t-shadow-lg);
+  }
+
+  dialog[open] {
+    display: flex;
+  }
+
+  dialog::backdrop {
+    background: rgba(10, 12, 18, 0.65);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+
+  @media (min-width: 50rem) {
+    dialog {
+      margin: 4rem auto auto;
+      border-radius: var(--t-radius-md);
+      width: 90%;
+      max-width: 40rem;
+      height: max-content;
+      min-height: 15rem;
+      max-height: calc(100% - 8rem);
+    }
+  }
+
+  .dialog-frame {
+    position: relative;
+    overflow: auto;
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    gap: 1rem;
+    padding: 1.25rem;
+  }
+
+  button[data-close-modal] {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    z-index: 1;
+    border: 0;
+    background: transparent;
+    color: var(--t-accent-light);
+    font-size: 0.85rem;
+    font-family: inherit;
+    cursor: pointer;
+    padding: 0.25rem 0.5rem;
+  }
+
+  @media (min-width: 50rem) {
+    button[data-close-modal] {
+      display: none;
+    }
+  }
+
+  .dev-warning {
+    margin: auto;
+    text-align: center;
+    font-size: 0.88rem;
+    color: var(--t-text-muted);
+    padding: 2rem 1rem;
+  }
+
+  .dev-warning code {
+    padding: 0.15rem 0.4rem;
+    border-radius: 4px;
+    background: var(--t-surface-high);
+    color: var(--t-text);
+  }
+
+  #page__search {
+    --pagefind-ui-scale: 0.9;
+    --pagefind-ui-primary: var(--t-accent-light);
+    --pagefind-ui-text: var(--t-text);
+    --pagefind-ui-background: var(--t-bg);
+    --pagefind-ui-border: var(--t-border);
+    --pagefind-ui-tag: var(--t-surface-high);
+    --pagefind-ui-border-radius: 8px;
+    --pagefind-ui-font: "Pretendard", "Apple SD Gothic Neo", sans-serif;
+  }
+
+  #page__search :global(.pagefind-ui__search-input) {
+    background: var(--t-surface-high);
+    color: var(--t-text);
+    border: 1px solid var(--t-border);
+    border-radius: 8px;
+    font-size: 0.92rem;
+    padding: 0.65rem 1rem 0.65rem 2.5rem;
+    width: 100%;
+    outline: none;
+  }
+
+  #page__search :global(.pagefind-ui__search-input:focus) {
+    border-color: var(--t-accent);
+  }
+
+  #page__search :global(.pagefind-ui__search-clear) {
+    background: transparent;
+    color: var(--t-text-muted);
+    border: 0;
+    cursor: pointer;
+  }
+
+  #page__search :global(.pagefind-ui__results) {
+    list-style: none;
+    padding: 0;
+    margin: 0.75rem 0 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  #page__search :global(.pagefind-ui__result) {
+    padding: 0.75rem 0.9rem;
+    border-radius: 8px;
+    background: var(--t-bg);
+    border: 1px solid var(--t-border);
+  }
+
+  #page__search :global(.pagefind-ui__result-link) {
+    color: var(--t-text);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  #page__search :global(.pagefind-ui__result-link:hover) {
+    color: var(--t-accent-light);
+  }
+
+  #page__search :global(.pagefind-ui__result-excerpt) {
+    font-size: 0.82rem;
+    color: var(--t-text-muted);
+    margin: 0.3rem 0 0;
+  }
+
+  #page__search :global(mark) {
+    background: var(--t-accent-glow-strong);
+    color: var(--t-text);
+    border-radius: 2px;
+    padding: 0 2px;
+  }
+</style>

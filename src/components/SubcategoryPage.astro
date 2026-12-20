@@ -1,7 +1,7 @@
 ---
 import { getCollection } from "astro:content";
 import { docsSections } from "../data/docsSections";
-import LinkList from "./LinkList.astro";
+import { getHue } from "../data/tagColors";
 
 interface Props {
   subcategory: string;
@@ -9,33 +9,88 @@ interface Props {
 
 const { subcategory } = Astro.props;
 
-const allDocs = await getCollection("docs", ({ id }) => {
-  const parts = id.split("/");
+const allSubEntries = await getCollection("docs", ({ id, data }) => {
+  return id.startsWith(`docs/${subcategory}`) && !data.draft;
+});
+
+const selfEntry = allSubEntries.find((e) => e.id === `docs/${subcategory}`);
+const selfDescription = (
+  selfEntry?.data?.description as string | undefined
+)?.trim();
+
+// Direct children at depth 3: docs/<subcategory>/<slug>
+const directChildren = allSubEntries.filter((entry) => {
+  const parts = entry.id.split("/");
   const last = parts[parts.length - 1];
-  // 직접 자식 depth만 포함 (docs/<subcategory>/<slug>)
-  // 더 깊은 경로(예: docs/java/effective-java/item1)는 제외
   return (
-    id.startsWith(`docs/${subcategory}/`) &&
+    entry.id.startsWith(`docs/${subcategory}/`) &&
     parts.length === 3 &&
     !["index", "index.md", "index.mdx"].includes(last)
   );
 });
 
-// Map slug → doc
-const docBySlug = new Map(
-  allDocs.map((doc) => {
+// Deeper entries (depth >= 4) to count nested docs under a subfolder child
+const deeperEntries = allSubEntries.filter(
+  (entry) => entry.id.split("/").length >= 4,
+);
+
+type DocItem = {
+  title: string;
+  url: string;
+  description?: string;
+  tags: string[];
+  date?: Date;
+  nestedCount: number;
+};
+
+function formatDate(date: Date | string | undefined) {
+  if (!date) return "";
+  return new Date(date).toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
+}
+
+// Map slug -> enriched DocItem
+const docBySlug = new Map<string, DocItem>(
+  directChildren.map((doc) => {
     const slug = doc.id.replace(`docs/${subcategory}/`, "");
-    return [slug, { title: doc.data.title, url: `/${doc.id}/` }];
+    const nestedChildren = deeperEntries.filter((e) =>
+      e.id.startsWith(`${doc.id}/`),
+    );
+    const nestedLeafCount = nestedChildren.filter(
+      (e) => !nestedChildren.some((o) => o.id.startsWith(`${e.id}/`)),
+    ).length;
+
+    const tags = Array.isArray(doc.data?.tags)
+      ? (doc.data.tags as string[])
+      : [];
+    const rawDate =
+      (doc.data?.lastUpdated instanceof Date
+        ? doc.data.lastUpdated
+        : undefined) ??
+      (doc.data?.date instanceof Date ? doc.data.date : undefined);
+
+    return [
+      slug,
+      {
+        title: doc.data.title,
+        url: `/${doc.id}/`,
+        description: (doc.data?.description as string | undefined)?.trim(),
+        tags,
+        date: rawDate,
+        nestedCount: nestedLeafCount,
+      },
+    ];
   }),
 );
 
 const sections = docsSections[subcategory];
 
-type DocItem = { title: string; url: string };
-
 let grouped: { label: string; docs: DocItem[] }[];
 
-if (sections) {
+if (sections && sections.length > 0) {
   const accountedSlugs = new Set<string>();
 
   grouped = sections
@@ -50,7 +105,6 @@ if (sections) {
     })
     .filter((s) => s.docs.length > 0);
 
-  // Docs not in any section config → append as 기타
   const uncategorized = [...docBySlug.entries()]
     .filter(([slug]) => !accountedSlugs.has(slug))
     .map(([, doc]) => doc)
@@ -60,22 +114,81 @@ if (sections) {
     grouped.push({ label: "기타", docs: uncategorized });
   }
 } else {
-  // No section config: flat list sorted alphabetically
   const docs = [...docBySlug.values()].sort((a, b) =>
     a.title.localeCompare(b.title),
   );
-  grouped = [{ label: "", docs }];
+  grouped = docs.length > 0 ? [{ label: "", docs }] : [];
 }
 ---
 
-<div class="subcategory-page">
+<div class="subcategory-page not-content">
+  {selfDescription && <p class="sub-lead">{selfDescription}</p>}
+
   {
-    grouped.map(({ label, docs }) => (
-      <LinkList
-        label={label || undefined}
-        items={docs.map((doc) => ({ title: doc.title, url: doc.url }))}
-      />
-    ))
+    grouped.length === 0 ? (
+      <p class="empty-state">등록된 문서가 없습니다.</p>
+    ) : (
+      grouped.map(({ label, docs }) => (
+        <section class="sub-section">
+          {label && (
+            <div class="section-header">
+              <h2 class="section-title">{label}</h2>
+              <span class="section-count">
+                {docs.length} {docs.length === 1 ? "doc" : "docs"}
+              </span>
+            </div>
+          )}
+
+          <div class="doc-grid">
+            {docs.map((doc) => {
+              const primaryTag = doc.tags[0];
+              return (
+                <a
+                  href={doc.url}
+                  class="doc-card"
+                  style={
+                    primaryTag
+                      ? `--doc-hue: ${getHue(primaryTag)}`
+                      : undefined
+                  }
+                >
+                  <div class="doc-header">
+                    <span class="doc-name-wrap">
+                      <span class="doc-dot" aria-hidden="true" />
+                      <span class="doc-name">{doc.title}</span>
+                    </span>
+                    <span class="doc-meta-right">
+                      {doc.nestedCount > 0
+                        ? `${doc.nestedCount} ${doc.nestedCount === 1 ? "doc" : "docs"}`
+                        : doc.date
+                          ? formatDate(doc.date)
+                          : "→"}
+                    </span>
+                  </div>
+
+                  {doc.description && (
+                    <p class="doc-desc">{doc.description}</p>
+                  )}
+
+                  {doc.tags.length > 0 && (
+                    <div class="doc-tags">
+                      {doc.tags.map((tag) => (
+                        <span
+                          class="doc-tag"
+                          style={`--tag-hue: ${getHue(tag)}`}
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </a>
+              );
+            })}
+          </div>
+        </section>
+      ))
+    )
   }
 </div>
 
@@ -83,7 +196,158 @@ if (sections) {
   .subcategory-page {
     display: flex;
     flex-direction: column;
-    gap: 1rem;
-    padding: 0.25rem 0;
+    gap: 2.25rem;
+    padding: 0.25rem 0 1.5rem;
+  }
+
+  .sub-lead {
+    margin: 0;
+    font-size: 0.94rem;
+    line-height: 1.65;
+    color: var(--t-text-muted);
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--t-border);
+  }
+
+  .sub-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.95rem;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-bottom: 0.6rem;
+    border-bottom: 1px solid var(--t-border);
+  }
+
+  .section-title {
+    margin: 0;
+    font-size: 1.02rem;
+    font-weight: 650;
+    letter-spacing: -0.015em;
+    color: var(--t-text);
+  }
+
+  .section-count {
+    font-size: 0.76rem;
+    font-family: ui-monospace, "SF Mono", "Fira Code", monospace;
+    color: var(--t-text-muted);
+    white-space: nowrap;
+  }
+
+  .doc-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .doc-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    padding: 0.95rem 0.85rem;
+    margin: 0 -0.85rem;
+    border-radius: var(--t-radius-md);
+    border: none;
+    background: transparent;
+    text-decoration: none;
+    color: var(--t-text);
+    transition: background var(--t-duration-fast) var(--t-ease);
+  }
+
+  .doc-card:hover {
+    background: var(--t-accent-glow);
+  }
+
+  .doc-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .doc-name-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-width: 0;
+  }
+
+  .doc-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: hsl(var(--doc-hue, 239), 70%, 64%);
+  }
+
+  :global([data-theme="light"]) .doc-dot {
+    background: hsl(var(--doc-hue, 239), 65%, 48%);
+  }
+
+  .doc-name {
+    font-size: 0.96rem;
+    font-weight: 650;
+    letter-spacing: -0.015em;
+    color: var(--t-text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition: color var(--t-duration-fast) var(--t-ease);
+  }
+
+  .doc-card:hover .doc-name {
+    color: var(--t-accent-light);
+  }
+
+  .doc-meta-right {
+    font-size: 0.74rem;
+    font-family: ui-monospace, "SF Mono", "Fira Code", monospace;
+    color: var(--t-text-muted);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .doc-desc {
+    margin: 0;
+    font-size: 0.83rem;
+    line-height: 1.58;
+    color: var(--t-text-muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .doc-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-top: 0.15rem;
+  }
+
+  .doc-tag {
+    font-size: 0.7rem;
+    font-weight: 500;
+    padding: 0.15rem 0.48rem;
+    border-radius: 5px;
+    white-space: nowrap;
+    background: hsl(var(--tag-hue, 220), 55%, 18%);
+    color: hsl(var(--tag-hue, 220), 78%, 74%);
+  }
+
+  :global([data-theme="light"]) .doc-tag {
+    background: hsl(var(--tag-hue, 220), 58%, 93%);
+    color: hsl(var(--tag-hue, 220), 55%, 35%);
+  }
+
+  .empty-state {
+    color: var(--t-text-muted);
+    font-size: 0.9rem;
+    margin: 0;
   }
 </style>

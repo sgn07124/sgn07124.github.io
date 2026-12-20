@@ -1,42 +1,57 @@
 ---
 import { getCollection } from "astro:content";
-import TreeSection from "./TreeSection.astro";
 import { CATEGORY_ORDER, getHue } from "../data/tagColors";
 
 const allPosts = await getCollection("docs", ({ id, data }) => {
   return id.startsWith("blog/") && !data.draft;
 });
 
-type PostItem = { id: string; title: string; url: string; date: Date };
+type PostItem = {
+  id: string;
+  title: string;
+  description?: string;
+  url: string;
+  date: Date;
+  tags: string[];
+  series?: string;
+};
 
-const categories = new Map<string, PostItem[]>();
+const posts: PostItem[] = allPosts
+  .map((post) => {
+    const date =
+      post.data.lastUpdated instanceof Date
+        ? post.data.lastUpdated
+        : post.data.date instanceof Date
+          ? post.data.date
+          : new Date(0);
 
-for (const post of allPosts) {
-  const tags = post.data.tags as string[] | undefined;
-  const category = tags?.[0] ?? "기타";
+    const tags = Array.isArray(post.data.tags)
+      ? (post.data.tags as string[])
+      : [];
 
-  if (!categories.has(category)) {
-    categories.set(category, []);
+    const series = (post.data as { series?: string }).series?.trim();
+
+    return {
+      id: post.id,
+      title: post.data.title,
+      description: (post.data.description as string | undefined)?.trim(),
+      url: `/${post.id}/`,
+      date,
+      tags,
+      series,
+    };
+  })
+  .sort((a, b) => b.date.getTime() - a.date.getTime());
+
+// Count posts per tag for filter bar
+const tagCounts = new Map<string, number>();
+for (const post of posts) {
+  for (const tag of post.tags) {
+    tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1);
   }
-
-  const date =
-    post.data.lastUpdated instanceof Date
-      ? post.data.lastUpdated
-      : (post.data.date ?? new Date(0));
-
-  categories.get(category)!.push({
-    id: post.id,
-    title: post.data.title,
-    url: `/${post.id}/`,
-    date,
-  });
 }
 
-for (const posts of categories.values()) {
-  posts.sort((a, b) => b.date.getTime() - a.date.getTime());
-}
-
-const sortedCategories = [...categories.entries()].sort(([a], [b]) => {
+const sortedTags = [...tagCounts.entries()].sort(([a], [b]) => {
   const ai = CATEGORY_ORDER.indexOf(a);
   const bi = CATEGORY_ORDER.indexOf(b);
   if (ai !== -1 && bi !== -1) return ai - bi;
@@ -46,6 +61,7 @@ const sortedCategories = [...categories.entries()].sort(([a], [b]) => {
 });
 
 function formatDate(date: Date) {
+  if (date.getTime() === 0) return "";
   return date.toLocaleDateString("en-US", {
     year: "numeric",
     month: "short",
@@ -54,113 +70,360 @@ function formatDate(date: Date) {
 }
 ---
 
-<div class="blog-tree">
+<div class="blog-page not-content">
+  <div class="blog-lead-row">
+    <p class="blog-lead">
+      기술적 경험과 트러블슈팅, 설계 고민과 개선 과정을 기록합니다.
+    </p>
+    <span class="blog-total">
+      {posts.length} {posts.length === 1 ? "post" : "posts"}
+    </span>
+  </div>
+
   {
-    sortedCategories.length === 0 ? (
-      <p class="empty-state">포스팅이 없습니다.</p>
-    ) : (
-      sortedCategories.map(([category, posts]) => (
-        <TreeSection
-          label={category}
-          labelVariant="accent"
-          hue={getHue(category)}
+    sortedTags.length > 0 && (
+      <div class="tag-filter" role="tablist" aria-label="태그 필터">
+        <button
+          type="button"
+          class="filter-chip is-active"
+          data-filter-tag="all"
+          aria-pressed="true"
         >
-          <ul class="post-list">
-            {posts.map((post) => (
-              <li>
-                <a href={post.url} class="post-link">
-                  <span class="post-title">{post.title}</span>
+          <span>All</span>
+          <span class="chip-count">{posts.length}</span>
+        </button>
+        {sortedTags.map(([tag, count]) => (
+          <button
+            type="button"
+            class="filter-chip"
+            data-filter-tag={tag}
+            aria-pressed="false"
+          >
+            <span
+              class="chip-dot"
+              style={`--dot-hue: ${getHue(tag)}`}
+              aria-hidden="true"
+            />
+            <span>{tag}</span>
+            <span class="chip-count">{count}</span>
+          </button>
+        ))}
+      </div>
+    )
+  }
+
+  {
+    posts.length === 0 ? (
+      <p class="empty-state">작성된 포스트가 없습니다.</p>
+    ) : (
+      <ul class="post-feed" data-blog-feed>
+        {posts.map((post) => {
+          const primaryTag = post.tags[0];
+          return (
+            <li data-post-tags={post.tags.join(",")}>
+              <a href={post.url} class="post-card">
+                <div class="post-meta">
+                  <div class="post-tags">
+                    {primaryTag && (
+                      <span
+                        class="post-dot"
+                        style={`--dot-hue: ${getHue(primaryTag)}`}
+                        aria-hidden="true"
+                      />
+                    )}
+                    {post.tags.map((tag) => (
+                      <span
+                        class="post-tag"
+                        style={`--tag-hue: ${getHue(tag)}`}
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
                   <span class="post-date">{formatDate(post.date)}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </TreeSection>
-      ))
+                </div>
+
+                {post.series && (
+                  <span class="post-series">시리즈 · {post.series}</span>
+                )}
+
+                <div class="post-title-row">
+                  <h2 class="post-title">{post.title}</h2>
+                  <span class="post-arrow" aria-hidden="true">
+                    →
+                  </span>
+                </div>
+
+                {post.description && (
+                  <p class="post-desc">{post.description}</p>
+                )}
+              </a>
+            </li>
+          );
+        })}
+      </ul>
     )
   }
 </div>
 
+<script>
+  const filterButtons = document.querySelectorAll<HTMLButtonElement>(
+    "[data-filter-tag]",
+  );
+  const feedItems = document.querySelectorAll<HTMLLIElement>(
+    "[data-blog-feed] > li",
+  );
+
+  filterButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const selected = btn.dataset.filterTag ?? "all";
+
+      filterButtons.forEach((b) => {
+        const active = b === btn;
+        b.classList.toggle("is-active", active);
+        b.setAttribute("aria-pressed", String(active));
+      });
+
+      feedItems.forEach((item) => {
+        if (selected === "all") {
+          item.hidden = false;
+          return;
+        }
+        const tags = (item.dataset.postTags ?? "").split(",").filter(Boolean);
+        item.hidden = !tags.includes(selected);
+      });
+    });
+  });
+</script>
+
 <style>
-  .blog-tree {
+  .blog-page {
     display: flex;
     flex-direction: column;
-    gap: 1.75rem;
-    padding: 1rem 0;
+    gap: 1.5rem;
+    padding: 0.25rem 0 2rem;
   }
 
-  .post-list {
+  .blog-lead-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: 1.15rem;
+    border-bottom: 1px solid var(--t-border);
+  }
+
+  .blog-lead {
+    margin: 0;
+    font-size: 0.94rem;
+    line-height: 1.6;
+    color: var(--t-text-muted);
+  }
+
+  .blog-total {
+    font-size: 0.76rem;
+    font-family: ui-monospace, "SF Mono", "Fira Code", monospace;
+    color: var(--t-text-muted);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  /* ── Tag Filter ── */
+  .tag-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  .filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.32rem 0.7rem;
+    border-radius: 999px;
+    border: 1px solid var(--t-border);
+    background: transparent;
+    color: var(--t-text-muted);
+    font-size: 0.78rem;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    transition:
+      border-color var(--t-duration-fast) var(--t-ease),
+      background var(--t-duration-fast) var(--t-ease),
+      color var(--t-duration-fast) var(--t-ease);
+  }
+
+  .filter-chip:hover {
+    border-color: var(--t-border-hover);
+    color: var(--t-text);
+    background: var(--t-surface-high);
+  }
+
+  .filter-chip.is-active {
+    border-color: var(--t-accent);
+    background: var(--t-accent-glow);
+    color: var(--t-accent-light);
+    font-weight: 600;
+  }
+
+  .chip-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: hsl(var(--dot-hue, 220), 70%, 64%);
+    flex-shrink: 0;
+  }
+
+  :global([data-theme="light"]) .chip-dot {
+    background: hsl(var(--dot-hue, 220), 65%, 48%);
+  }
+
+  .chip-count {
+    font-size: 0.7rem;
+    font-family: ui-monospace, "SF Mono", "Fira Code", monospace;
+    opacity: 0.75;
+  }
+
+  /* ── Post Feed ── */
+  .post-feed {
     list-style: none;
     margin: 0;
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 0;
   }
 
-  .post-link {
+  .post-feed > li + li {
+    border-top: 1px solid color-mix(in srgb, var(--t-border) 65%, transparent);
+  }
+
+  .post-card {
     display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 0.75rem;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 1.25rem 0.9rem;
+    margin: 0 -0.9rem;
+    border-radius: var(--t-radius-md);
     text-decoration: none;
-    padding: 0.55rem 0.6rem;
-    margin: 0 -0.6rem;
-    border-radius: 6px;
-    position: relative;
-    transition:
-      background 0.2s cubic-bezier(0.4, 0, 0.2, 1),
-      color 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+    color: var(--t-text);
+    transition: background var(--t-duration-fast) var(--t-ease);
   }
 
-  .post-link::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 3px;
-    height: 0;
-    border-radius: 2px;
-    background: var(--sl-color-text-accent);
-    transition: height 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  .post-card:hover {
+    background: var(--t-accent-glow);
   }
 
-  .post-link:hover {
-    background: color-mix(in srgb, var(--sl-color-text-accent) 6%, transparent);
+  .post-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
   }
 
-  .post-link:hover::before {
-    height: 55%;
+  .post-tags {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
   }
 
-  .post-title {
-    font-size: 0.875rem;
-    color: var(--sl-color-text);
-    transition: color 0.15s;
-    flex: 1;
-    min-width: 0;
+  .post-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: hsl(var(--dot-hue, 220), 70%, 64%);
+    flex-shrink: 0;
   }
 
-  .post-link:hover .post-title {
-    color: var(--sl-color-text-accent);
+  :global([data-theme="light"]) .post-dot {
+    background: hsl(var(--dot-hue, 220), 65%, 48%);
+  }
+
+  .post-tag {
+    font-size: 0.7rem;
+    font-weight: 500;
+    padding: 0.14rem 0.48rem;
+    border-radius: 5px;
+    white-space: nowrap;
+    background: hsl(var(--tag-hue, 220), 55%, 18%);
+    color: hsl(var(--tag-hue, 220), 78%, 74%);
+  }
+
+  :global([data-theme="light"]) .post-tag {
+    background: hsl(var(--tag-hue, 220), 58%, 93%);
+    color: hsl(var(--tag-hue, 220), 55%, 35%);
   }
 
   .post-date {
     font-size: 0.75rem;
     font-family: ui-monospace, "SF Mono", "Fira Code", monospace;
-    color: var(--sl-color-gray-3);
+    color: var(--t-text-muted);
     white-space: nowrap;
     flex-shrink: 0;
-    transition: color 0.15s;
   }
 
-  .post-link:hover .post-date {
-    color: var(--sl-color-text-accent);
+  .post-series {
+    font-size: 0.74rem;
+    font-weight: 550;
+    color: var(--t-accent-light);
+    letter-spacing: -0.005em;
+  }
+
+  :global([data-theme="light"]) .post-series {
+    color: var(--t-accent);
+  }
+
+  .post-title-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .post-title {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 650;
+    line-height: 1.45;
+    letter-spacing: -0.015em;
+    color: var(--t-text);
+    transition: color var(--t-duration-fast) var(--t-ease);
+  }
+
+  .post-card:hover .post-title {
+    color: var(--t-accent-light);
+  }
+
+  .post-arrow {
+    color: var(--t-text-muted);
+    font-size: 0.9rem;
+    margin-top: 0.15rem;
+    flex-shrink: 0;
+    transition:
+      transform var(--t-duration) var(--t-ease),
+      color var(--t-duration) var(--t-ease);
+  }
+
+  .post-card:hover .post-arrow {
+    transform: translateX(3px);
+    color: var(--t-accent-light);
+  }
+
+  .post-desc {
+    margin: 0;
+    font-size: 0.85rem;
+    line-height: 1.62;
+    color: var(--t-text-muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
 
   .empty-state {
-    color: var(--sl-color-gray-3);
+    color: var(--t-text-muted);
     font-size: 0.9rem;
+    margin: 0;
   }
 </style>

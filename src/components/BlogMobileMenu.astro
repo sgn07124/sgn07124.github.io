@@ -20,6 +20,7 @@
  * - aria-expanded / hidden attribute management for accessibility
  */
 import SocialIcons from "./SocialIcons.astro";
+import ThemeSelect from "./ThemeSelect.astro";
 ---
 
 <blog-mobile-menu class="md:sl-hidden print:hidden blog-menu-wrap">
@@ -73,6 +74,9 @@ import SocialIcons from "./SocialIcons.astro";
     <div class="blog-nav-inner">
       <div class="blog-nav-links">
         <SocialIcons />
+      </div>
+      <div class="blog-nav-theme">
+        <ThemeSelect />
       </div>
     </div>
   </div>
@@ -196,6 +200,7 @@ import SocialIcons from "./SocialIcons.astro";
   .blog-nav-links {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 0.25rem;
     flex: 1;
   }

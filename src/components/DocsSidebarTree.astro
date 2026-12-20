@@ -1,0 +1,313 @@
+---
+import { getCollection } from "astro:content";
+import SidebarNode, { type SidebarTreeItem } from "./SidebarNode.astro";
+import { DOCS_GROUPS } from "../data/docsGroups";
+import { getHue } from "../data/tagColors";
+
+interface Props {
+  currentPath: string;
+}
+
+const { currentPath } = Astro.props;
+
+function formatSegment(seg: string) {
+  return seg
+    .replace(/-/g, " ")
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+interface SidebarTopic {
+  key: string;
+  label: string;
+  href: string | null;
+  hue: number;
+  docCount: number;
+  children: SidebarTreeItem[];
+}
+
+interface SidebarGroup {
+  label: string;
+  topics: SidebarTopic[];
+}
+
+const allEntries = await getCollection("docs", ({ id, data }) => {
+  const parts = id.split("/");
+  return parts[0] === "docs" && parts.length >= 2 && !data.draft;
+});
+
+const entryMap = new Map(allEntries.map((e) => [e.id, e]));
+
+function buildChildren(prefix: string): {
+  items: SidebarTreeItem[];
+  leafCount: number;
+} {
+  const prefixParts = prefix.split("/");
+  const targetDepth = prefixParts.length + 1;
+
+  const directSegments = new Set<string>();
+  for (const entry of allEntries) {
+    if (!entry.id.startsWith(`${prefix}/`)) continue;
+    const parts = entry.id.split("/");
+    if (parts.length >= targetDepth) {
+      directSegments.add(parts[targetDepth - 1]);
+    }
+  }
+
+  const items: SidebarTreeItem[] = [];
+  let totalLeafCount = 0;
+
+  for (const seg of [...directSegments].sort((a, b) => a.localeCompare(b))) {
+    const childId = `${prefix}/${seg}`;
+    const hasDeeper = allEntries.some((e) => e.id.startsWith(`${childId}/`));
+    const entry = entryMap.get(childId);
+
+    if (hasDeeper) {
+      const sub = buildChildren(childId);
+      totalLeafCount += sub.leafCount;
+      items.push({
+        type: "folder",
+        label: entry?.data?.title ?? formatSegment(seg),
+        href: entry ? `/${childId}/` : null,
+        docCount: sub.leafCount,
+        children: sub.items,
+      });
+    } else if (entry) {
+      totalLeafCount += 1;
+      items.push({
+        type: "doc",
+        label: entry.data.title,
+        href: `/${childId}/`,
+        docCount: 1,
+        children: [],
+      });
+    }
+  }
+
+  items.sort((a, b) => {
+    if (a.type !== b.type) return a.type === "folder" ? -1 : 1;
+    return a.label.localeCompare(b.label);
+  });
+
+  return { items, leafCount: totalLeafCount };
+}
+
+const sidebarGroups: SidebarGroup[] = DOCS_GROUPS.map((group) => {
+  const topics: SidebarTopic[] = [];
+  for (const item of group.items) {
+    const topicPrefix = `docs/${item.key}`;
+    const { items: children, leafCount } = buildChildren(topicPrefix);
+    if (leafCount === 0) continue;
+    const indexEntry = entryMap.get(topicPrefix);
+    topics.push({
+      key: item.key,
+      label: item.label,
+      href: indexEntry ? `/${topicPrefix}/` : null,
+      hue: getHue(item.label),
+      docCount: leafCount,
+      children,
+    });
+  }
+  return { label: group.label, topics };
+}).filter((g) => g.topics.length > 0);
+---
+
+<div class="docs-sidebar not-content">
+  {
+    sidebarGroups.map((group) => (
+      <section class="sb-group">
+        <h2 class="sb-group-title">{group.label}</h2>
+        <ul class="sb-topic-list">
+          {group.topics.map((topic) => {
+            const topicPath = `/docs/${topic.key}`;
+            const isCurrent = currentPath === topicPath;
+            const isBranchActive =
+              isCurrent || currentPath.startsWith(`${topicPath}/`);
+
+            return (
+              <li class="sb-topic-li">
+                <details class="sb-topic" open={isBranchActive}>
+                  <summary
+                    class:list={[
+                      "sb-topic-summary",
+                      { "is-active-branch": isBranchActive },
+                    ]}
+                  >
+                    <span class="sb-topic-left">
+                      <span
+                        class="sb-dot"
+                        style={`--dot-hue: ${topic.hue}`}
+                        aria-hidden="true"
+                      />
+                      {topic.href ? (
+                        <a
+                          href={topic.href}
+                          class:list={[
+                            "sb-topic-link",
+                            { "is-current": isCurrent },
+                          ]}
+                          aria-current={isCurrent ? "page" : undefined}
+                        >
+                          {topic.label}
+                        </a>
+                      ) : (
+                        <span class="sb-topic-label">{topic.label}</span>
+                      )}
+                    </span>
+                    <span class="sb-topic-right">
+                      <span class="sb-count">{topic.docCount}</span>
+                      <svg
+                        class="sb-caret"
+                        width="13"
+                        height="13"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <polyline points="9 18 15 12 9 6" />
+                      </svg>
+                    </span>
+                  </summary>
+                  <SidebarNode
+                    items={topic.children}
+                    currentPath={currentPath}
+                  />
+                </details>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    ))
+  }
+</div>
+
+<style>
+  .docs-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    padding: 0.25rem 0 1rem;
+  }
+
+  .sb-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+
+  .sb-group-title {
+    margin: 0;
+    padding: 0 0.4rem 0.2rem;
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--t-text-muted);
+  }
+
+  .sb-topic-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .sb-topic-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.45rem;
+    padding: 0.34rem 0.4rem;
+    border-radius: 6px;
+    cursor: pointer;
+    list-style: none;
+    font-size: 0.8125rem;
+    font-weight: 450;
+    color: var(--t-text-muted);
+    transition:
+      background var(--t-duration-fast) var(--t-ease),
+      color var(--t-duration-fast) var(--t-ease);
+  }
+
+  .sb-topic-summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .sb-topic-summary:hover {
+    background: var(--t-accent-glow);
+    color: var(--t-text);
+  }
+
+  .sb-topic-summary.is-active-branch {
+    font-weight: 650;
+    color: var(--t-text);
+  }
+
+  .sb-topic-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .sb-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: hsl(var(--dot-hue, 220), 70%, 64%);
+  }
+
+  :global([data-theme="light"]) .sb-dot {
+    background: hsl(var(--dot-hue, 220), 65%, 48%);
+  }
+
+  .sb-topic-link,
+  .sb-topic-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-decoration: none;
+    color: inherit;
+  }
+
+  .sb-topic-link:hover {
+    color: var(--t-accent-light);
+  }
+
+  .sb-topic-link.is-current {
+    color: var(--t-accent-light);
+  }
+
+  .sb-topic-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    flex-shrink: 0;
+  }
+
+  .sb-count {
+    font-size: 0.68rem;
+    font-family: ui-monospace, "SF Mono", "Fira Code", monospace;
+    color: var(--t-text-muted);
+    font-weight: 400;
+  }
+
+  .sb-caret {
+    color: var(--t-text-muted);
+    transition: transform 0.18s ease;
+    flex-shrink: 0;
+  }
+
+  .sb-topic[open] > .sb-topic-summary .sb-caret {
+    transform: rotate(90deg);
+  }
+</style>

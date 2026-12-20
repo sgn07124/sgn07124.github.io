@@ -1,19 +1,31 @@
 ---
 const pathname = Astro.url.pathname;
+const isHome = pathname === "/" || pathname === "";
 const isBlog = pathname.startsWith("/blog");
 const isDocs = pathname.startsWith("/docs");
 const isAbout = pathname.startsWith("/about");
 ---
 
-<nav class="site-nav">
-  <a href="/blog/" class:list={["nav-link", { "nav-link--active": isBlog }]}
-    >Blog</a
+<nav class="site-nav" aria-label="Main navigation">
+  <a
+    href="/"
+    class:list={["nav-link", { "nav-link--active": isHome }]}
+    aria-current={isHome ? "page" : undefined}>Home</a
   >
-  <a href="/docs/" class:list={["nav-link", { "nav-link--active": isDocs }]}
-    >Docs</a
+  <a
+    href="/blog/"
+    class:list={["nav-link", { "nav-link--active": isBlog }]}
+    aria-current={isBlog ? "page" : undefined}>Blog</a
   >
-  <a href="/about/" class:list={["nav-link", { "nav-link--active": isAbout }]}
-    >About</a
+  <a
+    href="/docs/"
+    class:list={["nav-link", { "nav-link--active": isDocs }]}
+    aria-current={isDocs ? "page" : undefined}>Docs</a
+  >
+  <a
+    href="/about/"
+    class:list={["nav-link", { "nav-link--active": isAbout }]}
+    aria-current={isAbout ? "page" : undefined}>About</a
   >
   <a
     href="https://github.com/sgn07124"
@@ -31,38 +43,30 @@ const isAbout = pathname.startsWith("/about");
   }
 
   .nav-link {
-    font-size: var(--sl-text-sm);
+    font-size: 0.875rem;
     font-weight: 500;
-    color: var(--sl-color-gray-2);
+    color: var(--t-text-muted);
     text-decoration: none;
-    padding: 0.25rem 0.5rem;
-    border-radius: 0.25rem;
-    transition: color 0.15s;
+    padding: 0.35rem 0.65rem;
+    border-radius: var(--t-radius-sm);
+    white-space: nowrap;
+    transition:
+      color var(--t-duration) var(--t-ease),
+      background var(--t-duration) var(--t-ease);
   }
 
   .nav-link:hover {
-    color: var(--sl-color-white);
+    color: var(--t-accent-light);
+    background: var(--t-accent-glow);
   }
 
   .nav-link--active {
-    color: var(--sl-color-accent-high);
+    color: var(--t-accent-light);
     font-weight: 600;
+    background: var(--t-accent-glow);
   }
 
   .nav-link--active:hover {
-    color: var(--sl-color-accent-high);
-    opacity: 0.85;
-  }
-
-  :root[data-theme="light"] .nav-link {
-    color: var(--sl-color-gray-5);
-  }
-
-  :root[data-theme="light"] .nav-link:hover {
-    color: var(--sl-color-black);
-  }
-
-  :root[data-theme="light"] .nav-link--active {
-    color: var(--sl-color-accent-high);
+    color: var(--t-accent-light);
   }
 </style>

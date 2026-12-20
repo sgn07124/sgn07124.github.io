@@ -1,55 +1,162 @@
 ---
 import { getCollection } from "astro:content";
-import TreeSection from "./TreeSection.astro";
-import LinkList from "./LinkList.astro";
 import { DOCS_GROUPS } from "../data/docsGroups";
 import { getHue } from "../data/tagColors";
 
-// docsLoader id format: 'docs/subcategory/slug' for docs, 'docs/subcategory' for index pages
-
-// Subcategories that have at least one doc (= migrated)
-const allDocs = await getCollection("docs", ({ id }) => {
+// All non-draft entries under docs/ (excluding docs/index itself)
+const allEntries = await getCollection("docs", ({ id, data }) => {
   const parts = id.split("/");
-  return parts[0] === "docs" && parts.length >= 3;
+  return parts[0] === "docs" && parts.length >= 2 && !data.draft;
 });
 
-const migratedSubcategories = new Set(
-  allDocs.map((doc) => doc.id.split("/")[1]),
+// Separate subcategory index pages ('docs/<subcategory>') from deeper entries
+const indexBySubcategory = new Map<string, (typeof allEntries)[number]>();
+const deeperEntries: typeof allEntries = [];
+
+for (const entry of allEntries) {
+  const parts = entry.id.split("/");
+  if (parts.length === 2) {
+    indexBySubcategory.set(parts[1], entry);
+  } else {
+    deeperEntries.push(entry);
+  }
+}
+
+// Exclude nested folder index pages (entries that are prefixes of other entries)
+const allDeeperIds = deeperEntries.map((e) => e.id);
+const leafDocs = deeperEntries.filter(
+  (entry) => !allDeeperIds.some((otherId) => otherId.startsWith(`${entry.id}/`)),
 );
 
-// Subcategories that have an index page: id is exactly 'docs/subcategory' (2 parts)
-const indexPages = await getCollection("docs", ({ id }) => {
-  const parts = id.split("/");
-  return parts.length === 2 && parts[0] === "docs";
-});
-
-const subcategoriesWithIndex = new Set(
-  indexPages.map((p) => p.id.split("/")[1]),
-);
+// Group leaf docs by subcategory
+const docsBySubcategory = new Map<string, typeof leafDocs>();
+for (const doc of leafDocs) {
+  const sub = doc.id.split("/")[1];
+  if (!docsBySubcategory.has(sub)) {
+    docsBySubcategory.set(sub, []);
+  }
+  docsBySubcategory.get(sub)!.push(doc);
+}
 
 const visibleGroups = DOCS_GROUPS.map((group) => ({
-  ...group,
-  items: group.items.filter((item) => migratedSubcategories.has(item.key)),
+  label: group.label,
+  items: group.items
+    .filter((item) => (docsBySubcategory.get(item.key)?.length ?? 0) > 0)
+    .map((item) => {
+      const indexPage = indexBySubcategory.get(item.key);
+      const subDocs = docsBySubcategory.get(item.key) ?? [];
+
+      const tagSet = new Set<string>();
+      const indexTags = indexPage?.data?.tags as string[] | undefined;
+      if (Array.isArray(indexTags)) {
+        indexTags.forEach((t) => tagSet.add(t));
+      }
+      for (const d of subDocs) {
+        const dTags = d.data?.tags as string[] | undefined;
+        if (Array.isArray(dTags)) {
+          dTags.forEach((t) => tagSet.add(t));
+        }
+      }
+
+      return {
+        key: item.key,
+        label: item.label,
+        url: indexPage ? `/docs/${item.key}/` : null,
+        hue: getHue(item.label),
+        docCount: subDocs.length,
+        description: (indexPage?.data?.description as string | undefined)?.trim(),
+        tags: [...tagSet],
+      };
+    }),
 })).filter((group) => group.items.length > 0);
 ---
 
-<div class="docs-tree">
+<div class="docs-tree not-content">
   {
     visibleGroups.length === 0 ? (
       <p class="empty-state">문서가 없습니다.</p>
     ) : (
       visibleGroups.map((group) => (
-        <TreeSection label={group.label} labelVariant="accent">
-          <LinkList
-            items={group.items.map((item) => ({
-              title: item.label,
-              url: subcategoriesWithIndex.has(item.key)
-                ? `/docs/${item.key}/`
-                : null,
-              hue: getHue(item.label),
-            }))}
-          />
-        </TreeSection>
+        <section class="docs-group">
+          <div class="group-header">
+            <h2 class="group-title">{group.label}</h2>
+            <span class="group-count">
+              {group.items.length}{" "}
+              {group.items.length === 1 ? "topic" : "topics"}
+            </span>
+          </div>
+
+          <div class="topic-grid">
+            {group.items.map((item) =>
+              item.url ? (
+                <a
+                  href={item.url}
+                  class="topic-card"
+                  style={`--topic-hue: ${item.hue}`}
+                >
+                  <div class="topic-header">
+                    <span class="topic-name-wrap">
+                      <span class="topic-dot" aria-hidden="true" />
+                      <span class="topic-name">{item.label}</span>
+                    </span>
+                    <span class="topic-doc-count">
+                      {item.docCount} {item.docCount === 1 ? "doc" : "docs"}
+                    </span>
+                  </div>
+
+                  {item.description && (
+                    <p class="topic-desc">{item.description}</p>
+                  )}
+
+                  {item.tags.length > 0 && (
+                    <div class="topic-tags">
+                      {item.tags.map((tag) => (
+                        <span
+                          class="topic-tag"
+                          style={`--tag-hue: ${getHue(tag)}`}
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </a>
+              ) : (
+                <div
+                  class="topic-card topic-card--disabled"
+                  style={`--topic-hue: ${item.hue}`}
+                >
+                  <div class="topic-header">
+                    <span class="topic-name-wrap">
+                      <span class="topic-dot" aria-hidden="true" />
+                      <span class="topic-name">{item.label}</span>
+                    </span>
+                    <span class="topic-doc-count">
+                      {item.docCount} {item.docCount === 1 ? "doc" : "docs"}
+                    </span>
+                  </div>
+
+                  {item.description && (
+                    <p class="topic-desc">{item.description}</p>
+                  )}
+
+                  {item.tags.length > 0 && (
+                    <div class="topic-tags">
+                      {item.tags.map((tag) => (
+                        <span
+                          class="topic-tag"
+                          style={`--tag-hue: ${getHue(tag)}`}
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ),
+            )}
+          </div>
+        </section>
       ))
     )
   }
@@ -59,12 +166,160 @@ const visibleGroups = DOCS_GROUPS.map((group) => ({
   .docs-tree {
     display: flex;
     flex-direction: column;
-    gap: 2rem;
-    padding: 1rem 0;
+    gap: 2.5rem;
+    padding: 0.75rem 0 1.5rem;
+  }
+
+  .docs-group {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .group-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-bottom: 0.65rem;
+    border-bottom: 1px solid var(--t-border);
+  }
+
+  .group-title {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 650;
+    letter-spacing: -0.015em;
+    color: var(--t-text);
+  }
+
+  .group-count {
+    font-size: 0.76rem;
+    font-family: ui-monospace, "SF Mono", "Fira Code", monospace;
+    color: var(--t-text-muted);
+    white-space: nowrap;
+  }
+
+  .topic-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem 1.5rem;
+  }
+
+  @media (max-width: 42rem) {
+    .topic-grid {
+      grid-template-columns: 1fr;
+      gap: 0.75rem;
+    }
+  }
+
+  .topic-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    padding: 0.9rem 0.85rem;
+    margin: 0 -0.85rem;
+    border-radius: var(--t-radius-md);
+    border: none;
+    background: transparent;
+    text-decoration: none;
+    color: var(--t-text);
+    transition: background var(--t-duration-fast) var(--t-ease);
+  }
+
+  a.topic-card:hover {
+    background: var(--t-accent-glow);
+  }
+
+  .topic-card--disabled {
+    opacity: 0.65;
+    cursor: default;
+  }
+
+  .topic-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .topic-name-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-width: 0;
+  }
+
+  .topic-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: hsl(var(--topic-hue, 220), 70%, 64%);
+  }
+
+  :global([data-theme="light"]) .topic-dot {
+    background: hsl(var(--topic-hue, 220), 65%, 48%);
+  }
+
+  .topic-name {
+    font-size: 0.98rem;
+    font-weight: 650;
+    letter-spacing: -0.015em;
+    color: var(--t-text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition: color var(--t-duration-fast) var(--t-ease);
+  }
+
+  a.topic-card:hover .topic-name {
+    color: var(--t-accent-light);
+  }
+
+  .topic-doc-count {
+    font-size: 0.75rem;
+    font-family: ui-monospace, "SF Mono", "Fira Code", monospace;
+    color: var(--t-text-muted);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .topic-desc {
+    margin: 0;
+    font-size: 0.83rem;
+    line-height: 1.58;
+    color: var(--t-text-muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .topic-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-top: 0.15rem;
+  }
+
+  .topic-tag {
+    font-size: 0.7rem;
+    font-weight: 500;
+    padding: 0.15rem 0.48rem;
+    border-radius: 5px;
+    white-space: nowrap;
+    background: hsl(var(--tag-hue, 220), 55%, 18%);
+    color: hsl(var(--tag-hue, 220), 78%, 74%);
+  }
+
+  :global([data-theme="light"]) .topic-tag {
+    background: hsl(var(--tag-hue, 220), 58%, 93%);
+    color: hsl(var(--tag-hue, 220), 55%, 35%);
   }
 
   .empty-state {
-    color: var(--sl-color-gray-3);
+    color: var(--t-text-muted);
     font-size: 0.9rem;
   }
 </style>

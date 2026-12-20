@@ -1,0 +1,510 @@
+---
+import PageLayout from "../../../components/PageLayout.astro";
+import {
+  STUDY_LOGS,
+  CATEGORY_HUES,
+  type StudyCategory,
+} from "../../../data/studyLog";
+import { getHue } from "../../../data/tagColors";
+
+const categories: StudyCategory[] = ["도서", "강의", "프로젝트", "스터디"];
+
+const categoryCounts = new Map<StudyCategory, number>();
+for (const cat of categories) {
+  categoryCounts.set(
+    cat,
+    STUDY_LOGS.filter((item) => item.category === cat).length,
+  );
+}
+
+const ongoingCount = STUDY_LOGS.filter((i) => i.status === "진행 중").length;
+---
+
+<PageLayout
+  title="Study Log · kyungho"
+  description="도서, 강의, 프로젝트, 스터디 등 백엔드 학습 이력 기록"
+  activePage="about"
+>
+  <main>
+    <div class="container study-page">
+      <!-- Breadcrumb -->
+      <nav class="breadcrumb" aria-label="경로">
+        <a href="/about/">About</a>
+      </nav>
+
+      <!-- Header -->
+      <div class="page-header">
+        <h1>Study Log</h1>
+        <div class="lead-row">
+          <p class="lead">
+            도서, 강의, 프로젝트, 스터디를 통해 학습한 내용과 이력을 기록합니다.
+          </p>
+          <span class="summary-count">
+            {STUDY_LOGS.length} logs{ongoingCount > 0 ? ` · ${ongoingCount} ongoing` : ""}
+          </span>
+        </div>
+      </div>
+
+      <!-- Category Filter -->
+      <div class="filter-bar" role="tablist" aria-label="카테고리 필터">
+        <button
+          type="button"
+          class="filter-chip is-active"
+          data-study-filter="all"
+          aria-pressed="true"
+        >
+          <span>전체</span>
+          <span class="chip-count">{STUDY_LOGS.length}</span>
+        </button>
+        {
+          categories.map((cat) => {
+            const count = categoryCounts.get(cat) ?? 0;
+            if (count === 0) return null;
+            return (
+              <button
+                type="button"
+                class="filter-chip"
+                data-study-filter={cat}
+                aria-pressed="false"
+              >
+                <span
+                  class="chip-dot"
+                  style={`--dot-hue: ${CATEGORY_HUES[cat]}`}
+                  aria-hidden="true"
+                />
+                <span>{cat}</span>
+                <span class="chip-count">{count}</span>
+              </button>
+            );
+          })
+        }
+      </div>
+
+      <!-- Timeline List -->
+      {
+        STUDY_LOGS.length === 0 ? (
+          <p class="empty-state">등록된 학습 이력이 없습니다.</p>
+        ) : (
+          <ol class="timeline" data-study-list>
+            {STUDY_LOGS.map((entry) => {
+              const catHue = CATEGORY_HUES[entry.category];
+              const isOngoing = entry.status === "진행 중";
+              return (
+                <li
+                  class="timeline-item"
+                  data-study-category={entry.category}
+                  style={`--cat-hue: ${catHue}`}
+                >
+                  <span class="timeline-dot" aria-hidden="true" />
+                  <article class="log-entry">
+                    <div class="entry-meta">
+                      <div class="entry-meta-left">
+                        <span class="entry-category">{entry.category}</span>
+                        <span
+                          class:list={[
+                            "entry-status",
+                            { "is-ongoing": isOngoing },
+                          ]}
+                        >
+                          {entry.status}
+                        </span>
+                      </div>
+                      <span class="entry-period">{entry.period}</span>
+                    </div>
+
+                    <h2 class="entry-title">{entry.title}</h2>
+                    <p class="entry-summary">{entry.summary}</p>
+
+                    {entry.highlights && entry.highlights.length > 0 && (
+                      <ul class="entry-highlights">
+                        {entry.highlights.map((point) => (
+                          <li>{point}</li>
+                        ))}
+                      </ul>
+                    )}
+
+                    {(entry.tags?.length || entry.link) && (
+                      <div class="entry-footer">
+                        <div class="entry-tags">
+                          {entry.tags?.map((tag) => (
+                            <span
+                              class="entry-tag"
+                              style={`--tag-hue: ${getHue(tag)}`}
+                            >
+                              {tag}
+                            </span>
+                          ))}
+                        </div>
+                        {entry.link && (
+                          <a href={entry.link.href} class="entry-link">
+                            <span>{entry.link.label}</span>
+                            <span class="entry-link-arrow" aria-hidden="true">
+                              →
+                            </span>
+                          </a>
+                        )}
+                      </div>
+                    )}
+                  </article>
+                </li>
+              );
+            })}
+          </ol>
+        )
+      }
+    </div>
+  </main>
+</PageLayout>
+
+<script>
+  const buttons = document.querySelectorAll<HTMLButtonElement>(
+    "[data-study-filter]",
+  );
+  const items = document.querySelectorAll<HTMLLIElement>(
+    "[data-study-list] > li",
+  );
+
+  buttons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const target = btn.dataset.studyFilter ?? "all";
+
+      buttons.forEach((b) => {
+        const active = b === btn;
+        b.classList.toggle("is-active", active);
+        b.setAttribute("aria-pressed", String(active));
+      });
+
+      items.forEach((item) => {
+        if (target === "all") {
+          item.hidden = false;
+          return;
+        }
+        item.hidden = item.dataset.studyCategory !== target;
+      });
+    });
+  });
+</script>
+
+<style>
+  .container {
+    max-width: 920px;
+  }
+
+  .study-page {
+    padding-top: 2.75rem;
+    padding-bottom: 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  /* ── Breadcrumb ── */
+  .breadcrumb {
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+    margin-bottom: -0.75rem;
+  }
+
+  .breadcrumb a {
+    color: inherit;
+    text-decoration: none;
+    transition: color var(--t-duration-fast) var(--t-ease);
+  }
+
+  .breadcrumb a:hover {
+    color: var(--color-text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* ── Header ── */
+  .page-header {
+    position: static;
+    height: auto;
+    padding: 0 0 1.15rem;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.55rem;
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border-bottom: 1px solid var(--color-border);
+    z-index: auto;
+  }
+
+  .page-header h1 {
+    margin: 0;
+    font-size: clamp(1.9rem, 4vw, 2.35rem);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.2;
+    color: var(--color-text);
+  }
+
+  .lead-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .lead {
+    margin: 0;
+    font-size: 0.93rem;
+    color: var(--color-text-muted);
+    line-height: 1.6;
+  }
+
+  .summary-count {
+    font-size: 0.76rem;
+    font-family: ui-monospace, "SF Mono", "Fira Code", monospace;
+    color: var(--color-text-muted);
+    white-space: nowrap;
+  }
+
+  /* ── Filter Bar ── */
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  .filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.32rem 0.72rem;
+    border-radius: 999px;
+    border: 1px solid var(--color-border);
+    background: transparent;
+    color: var(--color-text-muted);
+    font-size: 0.78rem;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    transition:
+      border-color var(--t-duration-fast) var(--t-ease),
+      background var(--t-duration-fast) var(--t-ease),
+      color var(--t-duration-fast) var(--t-ease);
+  }
+
+  .filter-chip:hover {
+    border-color: var(--color-border-hover);
+    color: var(--color-text);
+    background: var(--color-surface-high);
+  }
+
+  .filter-chip.is-active {
+    border-color: var(--color-accent);
+    background: var(--color-accent-glow);
+    color: var(--color-accent-light);
+    font-weight: 600;
+  }
+
+  .chip-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: hsl(var(--dot-hue, 220), 70%, 64%);
+    flex-shrink: 0;
+  }
+
+  :global([data-theme="light"]) .chip-dot {
+    background: hsl(var(--dot-hue, 220), 65%, 48%);
+  }
+
+  .chip-count {
+    font-size: 0.7rem;
+    font-family: ui-monospace, "SF Mono", "Fira Code", monospace;
+    opacity: 0.75;
+  }
+
+  /* ── Timeline ── */
+  .timeline {
+    list-style: none;
+    margin: 0.25rem 0 0;
+    padding: 0 0 0 1.35rem;
+    border-left: 1px solid var(--color-border);
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
+  }
+
+  .timeline-item {
+    position: relative;
+  }
+
+  .timeline-dot {
+    position: absolute;
+    left: calc(-1.35rem - 4.5px);
+    top: 0.5rem;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: hsl(var(--cat-hue, 220), 70%, 64%);
+    box-shadow: 0 0 0 4px var(--color-bg);
+  }
+
+  :global([data-theme="light"]) .timeline-dot {
+    background: hsl(var(--cat-hue, 220), 65%, 48%);
+  }
+
+  .log-entry {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid
+      color-mix(in srgb, var(--color-border) 60%, transparent);
+  }
+
+  .timeline-item:last-child .log-entry {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+
+  .entry-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+
+  .entry-meta-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .entry-category {
+    font-size: 0.72rem;
+    font-weight: 500;
+    padding: 0.14rem 0.5rem;
+    border-radius: 5px;
+    background: hsl(var(--cat-hue, 220), 55%, 18%);
+    color: hsl(var(--cat-hue, 220), 78%, 74%);
+  }
+
+  :global([data-theme="light"]) .entry-category {
+    background: hsl(var(--cat-hue, 220), 58%, 93%);
+    color: hsl(var(--cat-hue, 220), 55%, 35%);
+  }
+
+  .entry-status {
+    font-size: 0.71rem;
+    padding: 0.12rem 0.48rem;
+    border-radius: 999px;
+    border: 1px solid var(--color-border);
+    color: var(--color-text-muted);
+    background: var(--color-surface);
+  }
+
+  .entry-status.is-ongoing {
+    border-color: color-mix(in srgb, var(--color-accent) 40%, var(--color-border));
+    color: var(--color-accent-light);
+    background: var(--color-accent-glow);
+  }
+
+  :global([data-theme="light"]) .entry-status.is-ongoing {
+    color: var(--color-accent);
+  }
+
+  .entry-period {
+    font-size: 0.76rem;
+    font-family: ui-monospace, "SF Mono", "Fira Code", monospace;
+    color: var(--color-text-muted);
+    white-space: nowrap;
+  }
+
+  .entry-title {
+    margin: 0.1rem 0 0;
+    font-size: 1.04rem;
+    font-weight: 650;
+    line-height: 1.45;
+    letter-spacing: -0.015em;
+    color: var(--color-text);
+  }
+
+  .entry-summary {
+    margin: 0;
+    font-size: 0.87rem;
+    line-height: 1.65;
+    color: var(--color-text-muted);
+  }
+
+  .entry-highlights {
+    margin: 0.15rem 0 0;
+    padding-left: 1.1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    font-size: 0.83rem;
+    line-height: 1.55;
+    color: var(--color-text-muted);
+  }
+
+  .entry-highlights li::marker {
+    color: var(--color-border-hover);
+  }
+
+  .entry-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-top: 0.25rem;
+  }
+
+  .entry-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .entry-tag {
+    font-size: 0.7rem;
+    font-weight: 500;
+    padding: 0.14rem 0.48rem;
+    border-radius: 5px;
+    white-space: nowrap;
+    background: hsl(var(--tag-hue, 220), 55%, 18%);
+    color: hsl(var(--tag-hue, 220), 78%, 74%);
+  }
+
+  :global([data-theme="light"]) .entry-tag {
+    background: hsl(var(--tag-hue, 220), 58%, 93%);
+    color: hsl(var(--tag-hue, 220), 55%, 35%);
+  }
+
+  .entry-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+    text-decoration: none;
+    transition: color var(--t-duration-fast) var(--t-ease);
+  }
+
+  .entry-link:hover {
+    color: var(--color-accent-light);
+  }
+
+  .entry-link-arrow {
+    transition: transform var(--t-duration) var(--t-ease);
+  }
+
+  .entry-link:hover .entry-link-arrow {
+    transform: translateX(3px);
+  }
+
+  .empty-state {
+    color: var(--color-text-muted);
+    font-size: 0.9rem;
+    margin: 0;
+  }
+</style>

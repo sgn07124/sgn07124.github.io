@@ -12,42 +12,9 @@ description: "규모 확장성과 관련된 설계 문제를 푸는 데 쓰일 �
 
 아래의 예시를 참고하면 사용자가 <i>api.mysite.com</i> 이라는 도메인 주소를 입력하여 사이트에 접근하고자 할 때, 웹 서버의 동작 과정(사용자의 요청이 처리되는 흐름)이다.
 
-```mermaid
-flowchart LR
-    %% 1. 기존 디자인 시스템 스타일 세팅
-    classDef layer fill:none,stroke:#b5b5b5,stroke-width:1.5px,stroke-dasharray: 4 4;
-    classDef component fill:#fafafa,stroke:#333,stroke-width:1px,rx:5,ry:5;
+<include-html src="./diagram/dns-web-routing.html" />
 
-    %% 2. 외부 계층 및 진입점
-    DNS((DNS))
-
-    %% 3. 사용자 단말 계층 (세로 정렬로 컴팩트하게 배치)
-    subgraph Client [사용자 단말]
-        direction TB
-        Browser[웹 브라우저]:::component
-        App[모바일 앱]:::component
-    end
-    class Client layer;
-
-    %% 4. 백엔드 인프라 계층 (단일 웹 서버)
-    subgraph WebLayer [웹 계층]
-        direction TB
-        Server["웹 서버"]:::component
-    end
-    class WebLayer layer;
-
-    %% --- 데이터 흐름 연결 (번호 순서 및 라벨 반영) ---
-
-    %% 1단계 & 2단계: DNS 조회 및 응답
-    Client ---> |"① api.mysite.com"| DNS
-    DNS ---> |"② 15.125.23.214"| Client
-
-    %% 3단계 & 4단계: 웹 서버 요청 및 응답 (선 꼬임 방지를 위해 정돈)
-    Client ---> |"③ 15.125.23.214<br>(HTTP Request)"| Server
-    Server ---> |"④ HTML 페이지<br>(HTTP Response)"| Client
- ```
-
- 1. 사용자는 도메인 이름(*api.mysite.com*) 을 이용해 웹사이트에 접속한다. DNS(Domain Name Service)를 통해 도메인 이름은 IP 주소로 변환되는 요청이 우선적으로 일어난다. (이때 DNS는 제 3 사업자, third party가 제공하는 유료 서비스를 이용하므로, 우리 시스템의 일부가 아니다.)
+1. 사용자는 도메인 이름(*api.mysite.com*) 을 이용해 웹사이트에 접속한다. DNS(Domain Name Service)를 통해 도메인 이름은 IP 주소로 변환되는 요청이 우선적으로 일어난다. (이때 DNS는 제 3 사업자, third party가 제공하는 유료 서비스를 이용하므로, 우리 시스템의 일부가 아니다.)
 2. DNS의 결과로 IP 주소가 반환된다.
 3. 해당 IP 주소로 HTTP 요청이 전달된다.
 4. 요청 받은 웹 서버는 HTML 페이지나 JSON 형태의 응답을 반환한다.
@@ -56,50 +23,7 @@ flowchart LR
 
 사용자가 늘어남에 따라 여러 서버를 두어야 한다. 아래와 같이 하나는 웹/모바일(클라이언트) 트래픽 처리 용도로, 다른 하나는 데이터베이스용으로 서버를 분산할 수 있고, 각각은 독립적으로 확장해 나갈 수 있게 된다.
 
-```mermaid
-flowchart LR
-    %% 1. 기존 디자인 시스템 스타일 세팅
-    classDef layer fill:none,stroke:#b5b5b5,stroke-width:1.5px,stroke-dasharray: 4 4;
-    classDef component fill:#fafafa,stroke:#333,stroke-width:1px,rx:5,ry:5;
-
-    %% 2. 외부 서비스 진입점
-    DNS((DNS))
-
-    %% 3. 사용자 단말 계층 (세로 정렬로 컴팩트하게 배치)
-    subgraph Client [사용자 단말]
-        direction TB
-        Browser[웹 브라우저]:::component
-        App[모바일 앱]:::component
-    end
-    class Client layer;
-
-    %% 4. 백엔드 인프라 계층 (웹 서버 & 데이터베이스 수평 전개)
-    subgraph WebLayer [웹 계층]
-        direction TB
-        Server["웹 서버"]:::component
-    end
-    class WebLayer layer;
-
-    subgraph DBLayer [데이터 계층]
-        direction TB
-        DB[("데이터베이스")]:::component
-    end
-    class DBLayer layer;
-
-    %% --- 데이터 흐름 연결 (좌 -> 우) ---
-
-    %% 사용자 단말 <-> DNS 조회 및 응답
-    Client ---> |"api.mysite.com"| DNS
-    DNS ---> |"IP 주소"| Client
-
-    %% 사용자 단말 -> 웹 서버 라우팅
-    Browser ----> |www.mysite.com| Server
-    App ----> |api.mysite.com| Server
-
-    %% 웹 서버 -> 데이터베이스 트랜잭션 및 응답 (상호 작용 교차 정렬)
-    Server ---> |"read / write / update"| DB
-    DB ---> |"데이터 반환"| Server
-```
+<include-html src="./diagram/web-db-separation.html" />
 
 ### 어떤 데이터베이스를 사용할 것인가?
 
@@ -134,54 +58,7 @@ flowchart LR
 로드밸런서는 부하 분산 집합(load balancing set)에 속한 웹 서버들에게 트래픽 부하를 고르게 분산하는 역할을 한다.
 
 
-```mermaid
-flowchart LR
-    %% 1. 기존 디자인 시스템 스타일 세팅
-    classDef layer fill:none,stroke:#b5b5b5,stroke-width:1.5px,stroke-dasharray: 4 4;
-    classDef component fill:#fafafa,stroke:#333,stroke-width:1px,rx:5,ry:5;
-    classDef tableStyle fill:#ffffff,stroke:#333,stroke-width:1px,font-family:monospace;
-
-    %% 2. 좌측: DNS 및 도메인 매핑 테이블 그룹 (문자열 폭 고정으로 잘림 방지)
-    subgraph DNSSystem [DNS 및 매핑 정보]
-        direction TB
-        DNS((DNS))
-        
-        DNSTable["<b>[ DNS 레코드 ]</b><br>────────────────<br><b>도메인</b> : mywebsite.com<br><b>IP 주소</b> : 88.88.88.1<br>────────────────"]:::tableStyle
-        
-        DNS ---> DNSTable
-    end
-    style DNSSystem fill:none,stroke:none;
-
-    %% 3. 중앙: 사용자 단말 계층 (세로 정렬)
-    subgraph Client [사용자 단말]
-        direction TB
-        Browser[웹 브라우저]:::component
-        App[모바일 앱]:::component
-    end
-    class Client layer;
-
-    %% 4. 우측: 로드밸런서 및 백엔드 서버 클러스터
-    LB{로드밸런서}:::component
-
-    subgraph WebLayer [웹 계층]
-        direction LR
-        Server1[서버 1]:::component
-        Server2[서버 2]:::component
-    end
-    class WebLayer layer;
-
-    %% --- 데이터 흐름 연결 (좌 -> 우) ---
-
-    %% 사용자 -> DNS 조회 흐름
-    Client ---> DNS
-
-    %% 사용자 -> 로드밸런서 (Public IP 라우팅)
-    Client ---> |"Public IP: 88.88.88.1"| LB
-
-    %% 로드밸런서 -> 개별 웹 서버 (Private IP 분기)
-    LB ---> |"Private IP: 10.0.0.1"| Server1
-    LB ---> |"Private IP: 10.0.0.2"| Server2
-```
+<include-html src="./diagram/load-balancer-routing.html" />
 
 사용자는 로드밸런서의 <b>공개 IP 주소(public IP address)</b>로 접속하고, 로드밸런서는 웹 서버와 통신하기 위해 <b>사설 IP 주소(private IP address)</b>를 이용하게 된다. 이 때 사설 IP 주소는, 보안을 위해 서버 간 통신에서 사용되는데 이는 같은 네트워크에 속한 서버 사이의 통신에서만 쓰일 수 있는 IP 주소이며, 인터넷을 통해서는 접속할 수 없다.
 
@@ -197,44 +74,7 @@ DB 다중화는 DB 서버 사이에 주(master)-부(slace) 관계를 설정하�
 
 대부분의 어플리케이션은 읽기 연산의 비중이 쓰기 연산보다 훨씬 높기 때문에, slave 서버의 수가 master 수보다 많다.
 
-```mermaid
-%%{init: {'themeVariables': {'lineInterpolate': 'ortho'}}}%%
-graph LR
-    %% 노드 스타일 정의
-    classDef web fill:#EEF2F6,stroke:#4A90E2,stroke-width:2px,color:#333;
-    classDef mainDB fill:#3A4D62,stroke:#2C3E50,color:#fff,stroke-width:2px;
-    classDef subDB fill:#7F8C8D,stroke:#95A5A6,color:#fff,stroke-width:2px;
-
-    %% 웹 서버
-    WEB["💻 웹 서버"]:::web
-
-    %% 데이터베이스 노드 배치
-    subgraph DB_Cluster ["데이터베이스 다중화 구조"]
-        M_DB[("🗄️ 주 데이터베이스<br>(Master)")]:::mainDB
-        
-        S_DB1[("📂 부 데이터베이스 1<br>(Slave)")]:::subDB
-        S_DB2[("📂 부 데이터베이스 2<br>(Slave)")]:::subDB
-        S_DB3[("📂 부 데이터베이스 3<br>(Slave)")]:::subDB
-    end
-
-    %% 쓰기 연산
-    WEB ---->|쓰기 연산| M_DB
-    
-    %% DB 다중화 (복제)
-    M_DB <-->|DB 다중화| S_DB1
-    M_DB <-->|DB 다중화| S_DB2
-    M_DB <-->|DB 다중화| S_DB3
-
-    %% 읽기 연산
-    WEB -.->|읽기 연산| S_DB1
-    WEB -.->|읽기 연산| S_DB2
-    WEB -.->|읽기 연산| S_DB3
-
-    %% 링크 스타일
-    linkStyle 0 stroke:#e74c3c,stroke-width:2.5px;
-    linkStyle 1,2,3 stroke:#2ecc71,stroke-width:2px;
-    linkStyle 4,5,6 stroke:#3498db,stroke-width:1.5px,stroke-dasharray: 4 4;
-```
+<include-html src="./diagram/db-replication.html" />
 
 <b>데이터 다중화의 장점</b>
 
@@ -252,59 +92,7 @@ graph LR
 
 로드밸런서, DB 다중화를 고려한 설계안의 동작은 다음과 같다.
 
-```mermaid
-flowchart LR
-    %% 1. 기존에 확립한 스타일 세팅 완벽 적용
-    classDef layer fill:none,stroke:#b5b5b5,stroke-width:1.5px,stroke-dasharray: 4 4;
-    classDef component fill:#fafafa,stroke:#333,stroke-width:1px,rx:5,ry:5;
-    classDef highlight fill:#f0f4f8,stroke:#3b82f6,stroke-width:1.5px,rx:5,ry:5;
-
-    %% 2. 외부 계층 및 진입점
-    DNS((DNS))
-    LB{로드밸런서}:::component
-
-    %% 3. 사용자 단말 계층
-    subgraph Client [사용자 단말]
-        direction TB
-        Browser[웹 브라우저]:::component
-        App[모바일 앱]:::component
-    end
-    class Client layer;
-
-    %% 4. 웹 서버 계층 (세로 정렬로 우측 분기 최적화)
-    subgraph WebLayer [웹 계층]
-        direction TB
-        Server1[서버 1]:::component
-        Server2[서버 2]:::component
-    end
-    class WebLayer layer;
-
-    %% 5. 데이터 계층 (주/부 데이터베이스 구조, 부 DB는 하이라이트 스타일)
-    subgraph DBLayer [데이터 계층]
-        direction TB
-        MainDB[(주 데이터베이스)]:::component
-        SubDB[(부 데이터베이스)]:::highlight
-        MainDB <--> |다중화| SubDB
-    end
-    class DBLayer layer;
-
-    %% --- 데이터 흐름 연결 (좌 -> 우) ---
-
-    %% 사용자 단말 <-> DNS
-    Client --> |"www.mysite.com"| DNS
-    DNS --> |"IP 주소"| Client
-
-    %% 사용자 -> 로드밸런서
-    Browser --> |www.mysite.com| LB
-    App --> |api.mysite.com| LB
-
-    %% 로드밸런서 -> 웹 서버 클러스터
-    LB --> Server1 & Server2
-
-    %% 웹 계층 -> 데이터 계층 (쓰기-굵은실선 / 읽기-점선 교차 매핑)
-    Server1 & Server2 ===> |쓰기| MainDB
-    Server1 & Server2 -.-> |읽기| SubDB
-```
+<include-html src="./diagram/load-balancer-and-db-replication.html" />
 
 1. 사용자는 DNS로부터 로드밸런서의 공개 IP 주소를 받는다.
 2. 사용자는 해당 IP 주소로 로드밸런서에 접속한다.
@@ -315,24 +103,7 @@ flowchart LR
 
 <b>캐시 계층(cache tier)</b> 은 데이터가 잠시 보관되는 곳으로, DB에 접근하는 것보다 훨씬 빠르다. 별도의 캐시 계층을 두어 성능을 개선하고, DB의 부하를 줄이며, 캐시 계층의 규모를 독립적으로 확장시키는 것도 가능해진다.
 
-```mermaid
-sequenceDiagram
-    autonumber
-    actor WebServer as 웹 서버
-    participant Cache as 캐시
-    participant DB as 데이터베이스
-
-    rect rgb(249, 227, 227)
-        note right of WebServer: 1. 만일 데이터가 캐시에 있으면
-        Cache-->>WebServer: 캐시에서 데이터를 읽음 (Cache Hit)
-    end
-
-    rect rgb(225, 235, 245)
-        note right of WebServer: 2. 데이터가 캐시에 없으면 (Cache Miss)
-        DB->>Cache: 2.1 데이터베이스에서 해당 데이터를 읽어 캐시에 씀
-        Cache->>WebServer: 2.2 웹 서버에 데이터 반환
-    end
-```
+<include-html src="./diagram/cache-read-through.html" />
 
 요청을 받은 웹 서버는 먼저 캐시에 찾고자 하는 응답이 저장되어 있는지 확인한 후, 저장되어 있다면 해당 데이터를 반환하고 없는 경우에는 DB 질의를 통해 데이터를 찾아 캐시에 저장한 후 클라이언트에 반환한다. 이를 <b>주도형 캐시 전략(read-through caching strategy)</b>라고 한다. 이 외에도 다양한 캐시 전략이 있는데, 캐시할 데이터의 종류와 크기, 액세스 패턴에 맞는 전략을 선택해야 한다.
 
@@ -354,30 +125,7 @@ sequenceDiagram
 
 아래 그림을 통해 CDN의 동작 과정을 볼 수 있다.
 
-```mermaid
-sequenceDiagram
-    autonumber
-    actor UserA as 사용자 A
-    actor UserB as 사용자 B
-    participant CDN as CDN
-    participant Server as 원본 서버
-
-    %% 사용자 A의 요청 (Cache Miss)
-    rect rgb(249, 227, 227)
-        note over UserA, Server: [사용자 A] CDN에 데이터가 없는 경우 (Cache Miss)
-        UserA->>CDN: image.png 액세스
-        CDN-->>Server: 2. 이미지가 CDN에 없으면 원본 서버에서 가져옴
-        Server-->>CDN: 3. 가져온 이미지를 CDN에 저장
-        CDN->>UserA: image.png 반환
-    end
-
-    %% 사용자 B의 요청 (Cache Hit)
-    rect rgb(225, 235, 245)
-        note over UserB, CDN: [사용자 B] CDN에 데이터가 있는 경우 (Cache Hit)
-        UserB->>CDN: image.png 액세스
-        CDN->>UserB: image.png 반환
-    end
-```
+<include-html src="./diagram/cdn-workflow.html" />
 
 1. 사용자가 이미지 URL을 이용해 image.png에 접근한다. (URL의 도메인은 CDN 서비스 사업자가 제공)
 2. CDN 서버의 캐시에 해당 이미지가 없는 경우, 서버는 원본 서버(웹 서버 또는 AWS S3와 같은 클라우드 저장소)에 요청하여 파일을 가져온다.
@@ -402,71 +150,7 @@ CDN과 캐시가 추가된 설계는 다음과 같다.
 1. 더이상 정적 콘텐츠는 웹 서버가가 아닌, CDN을 통해 제공하여 더 나은 성능을 보장한다.
 2. 캐시가 데이터베이스 부하를 줄여준다.
 
-```mermaid
-flowchart LR
-    %% 1. 스타일 세팅
-    classDef layer fill:none,stroke:#b5b5b5,stroke-width:1.5px,stroke-dasharray: 4 4;
-    classDef component fill:#fafafa,stroke:#333,stroke-width:1px;
-    classDef highlight fill:#f0f4f8,stroke:#3b82f6,stroke-width:1.5px;
-
-    %% 2. 외부 계층 (DNS, CDN)
-    DNS((DNS))
-    CDN([① CDN])
-
-    %% 3. 사용자 단말 계층
-    subgraph Client [사용자 단말]
-        direction TB
-        Browser[웹 브라우저]
-        App[모바일 앱]
-    end
-    class Client layer;
-
-    %% 4. 라우팅 및 로드밸런서
-    LB{로드밸런서}:::component
-
-    %% 5. 웹 서버 계층 (세로 정렬로 선 꼬임 방지)
-    subgraph WebLayer [웹 계층]
-        direction TB
-        Server1[서버 1]:::component
-        Server2[서버 2]:::component
-    end
-    class WebLayer layer;
-
-    %% 6. 백엔드 데이터 계층
-    Cache[(② 캐시)]:::highlight
-
-    subgraph DBLayer [데이터 계층]
-        direction TB
-        MainDB[(주 데이터베이스)]:::component
-        SubDB[(부 데이터베이스)]:::component
-        MainDB <--> |다중화| SubDB
-    end
-    class DBLayer layer;
-
-    %% --- 데이터 흐름 (좌 -> 우) ---
-
-    %% 사용자 단말 <-> 외부 서비스
-    Client <--> DNS
-    Client --> CDN
-
-    %% 사용자 -> 로드밸런서
-    Browser --> |www.mysite.com| LB
-    App --> |api.mysite.com| LB
-
-    %% 로드밸런서 -> 웹 서버
-    LB --> Server1
-    LB --> Server2
-
-    %% 웹 서버 -> 캐시 (우측 상단 상시 참조)
-    Server1 ---> |"읽기"| Cache
-    Server2 ---> |"읽기"| Cache
-
-    %% 웹 서버 -> DB 클러스터 (메인-실선 / 복제-점선)
-    Server1 ===> |"쓰기"| MainDB
-    Server1 -.-> |"읽기"| SubDB
-    Server2 ===> |"쓰기"| MainDB
-    Server2 -.-> |"읽기"| SubDB
-```
+<include-html src="./diagram/cdn-and-cache-architecture.html" />
 
 ## 웹 계층의 수평적 확장, 무상태(stateless) 웹 계층
 
@@ -474,57 +158,7 @@ flowchart LR
 
 ### 상태 정보 의존적인 아키텍처
 
-```mermaid
-flowchart TD
-    %% 1. Style Settings for Simplification
-    classDef plainNode fill:#fff,stroke:#333,stroke-width:1px,rx:5,ry:5;
-    classDef serverBox fill:#fff,stroke:#999,stroke-width:1.5px,rx:10,ry:10;
-
-    %% 2. User & Server Instances
-    subgraph RowC [ ]
-        direction TD
-        UserC[사용자 C]:::plainNode
-        
-        subgraph Server3 [서버 3]
-            direction TB
-            S3_Text[". 사용자 C 세션 데이터<br>. 사용자 C 프로파일"]:::plainNode
-        end
-        class Server3 serverBox;
-        
-        UserC --> |http 요청| Server3
-    end
-
-    subgraph RowB [ ]
-        direction TD
-        UserB[사용자 B]:::plainNode
-        
-        subgraph Server2 [서버 2]
-            direction TB
-            S2_Text[". 사용자 B 세션 데이터<br>. 사용자 B 프로파일"]:::plainNode
-        end
-        class Server2 serverBox;
-        
-        UserB --> |http 요청| Server2
-    end
-
-    subgraph RowA [ ]
-        direction TD
-        UserA[사용자 A]:::plainNode
-        
-        subgraph Server1 [서버 1]
-            direction TB
-            S1_Text[". 사용자 A 세션 데이터<br>. 사용자 A 프로파일"]:::plainNode
-        end
-        class Server1 serverBox;
-        
-        UserA --> |http 요청| Server1
-    end
-
-    %% 3. Hide Subgraph Borders
-    style RowA fill:none,stroke:none;
-    style RowB fill:none,stroke:none;
-    style RowC fill:none,stroke:none;
-```
+<include-html src="./diagram/stateful-architecture.html" />
 
 각 서버에서 서로 다른 클라이언트의 상태 정보를 보관하는 경우, 상태 정보 의존적인 아키텍처는 다음과 같이 표현할 수 있다. 사용자 A, B, C는 각각 서버 1, 2, 3에 세션 데이터와 사용자 상태 정보를 갖고 있으므로, HTTP 요청을 각각의 서버에 전송해야 인증 절차를 무사히 거칠 수 있게 된다.
 
@@ -532,108 +166,12 @@ flowchart TD
 
 ### 무상태 아키텍처
 
-```mermaid
-flowchart TD
-    %% 1. 스타일 설정
-    classDef client fill:#fff,stroke:#333,stroke-width:1px,rx:5,ry:5;
-    classDef webServer fill:#fff,stroke:#999,stroke-dasharray: 5 5,stroke-width:1.5px,rx:10,ry:10;
-    classDef storage fill:#f0f4f8,stroke:#3b82f6,stroke-width:1.5px;
-
-    %% 2. 최상단: 사용자 레이어 (가로 나란히 배치)
-    subgraph Users [ ]
-        direction LR
-        UserA[사용자 A]:::client
-        UserB[사용자 B]:::client
-        UserC[사용자 C]:::client
-    end
-
-    %% 3. 중간: 웹 서버 클러스터 그룹
-    subgraph WS_Group [웹 서버]
-        WS_Node["서버 1 / 서버 2 / 서버 3"]
-    end
-    class WS_Group webServer;
-
-    %% 4. 최하단: 공유 저장소 (Redis / DB)
-    SharedStore[("공유 저장소")]:::storage
-
-    %% 5. 데이터 흐름 연결
-    UserA --> |http 요청| WS_Group
-    UserB --> |http 요청| WS_Group
-    UserC --> |http 요청| WS_Group
-
-    WS_Group --> |상태 정보 접근| SharedStore
-
-    %% 6. 외곽 테두리 숨기기
-    style Users fill:none,stroke:none;
-```
+<include-html src="./diagram/stateless-architecture.html" />
 상태 정보에 의존적이지 않은 무상태 아키텍처의 경우 사용자로부터의 HTTP 요청은 어떠한 웹 서버로도 전달 가능하며, 웹 서버는 상태 정보가 필요한 경우 공유 저장소(shared storage)로부터 데이터를 가져온다. 따라서 <b>상태 정보는 웹 서버로부터 물리적으로 분리되어 있는 상태이다.</b>
 
 무상태 웹 계층을 갖도록 기존 설계를 변경하면 다음과 같다.
 
-```mermaid
-flowchart LR
-    %% 1. 공유해 주신 스타일 세팅 (완벽 반영)
-    classDef layer fill:none,stroke:#b5b5b5,stroke-width:1.5px,stroke-dasharray: 4 4;
-    classDef component fill:#fafafa,stroke:#333,stroke-width:1px,rx:5,ry:5;
-    classDef highlight fill:#f0f4f8,stroke:#3b82f6,stroke-width:1.5px,rx:5,ry:5;
-
-    %% 2. 외부 계층 및 진입점
-    DNS((DNS))
-    CDN([CDN])
-    LB{로드밸런서}:::component
-
-    %% 3. 사용자 단말 계층
-    subgraph Client [사용자 단말]
-        direction TB
-        Browser[웹 브라우저]:::component
-        App[모바일 앱]:::component
-    end
-    class Client layer;
-
-    %% 4. 웹 서버 계층 (① 자동 규모 확장)
-    subgraph WebLayer [① 자동 규모 확장]
-        direction TB
-        Server1[서버 1]:::component
-        Server2[서버 2]:::component
-        Server3[서버 3]:::component
-        Server4[서버 4]:::component
-    end
-    class WebLayer layer;
-
-    %% 5. 백엔드 데이터 계층 (캐시와 NoSQL은 하이라이트 스타일 적용)
-    Cache[(캐시)]:::highlight
-    NoSQL[("NoSQL { }")]:::highlight
-
-    subgraph DBLayer [데이터 계층]
-        direction TB
-        MainDB[(주 데이터베이스)]:::component
-        SubDB1[(부 데이터베이스 1)]:::component
-        SubDB2[(부 데이터베이스 2)]:::component
-        MainDB <--> |다중화| SubDB1 <--> |다중화| SubDB2
-    end
-    class DBLayer layer;
-
-    %% --- 데이터 흐름 (좌 -> 우) ---
-
-    %% 사용자 단말 <-> 외부 서비스
-    Client <--> DNS
-    Client --> CDN
-
-    %% 사용자 -> 로드밸런서
-    Browser --> |www.mysite.com| LB
-    App --> |api.mysite.com| LB
-
-    %% 로드밸런서 -> 웹 서버
-    LB --> Server1 & Server2 & Server3 & Server4
-
-    %% 웹 서버 -> 캐시 & NoSQL (우측 상/하단 상시 참조)
-    WebLayer ----> Cache
-    WebLayer ----> NoSQL
-
-    %% 웹 서버 -> DB 클러스터 (메인-굵은실선 / 복제-점선)
-    WebLayer ====> MainDB
-    WebLayer -.-> SubDB1 & SubDB2
-```
+<include-html src="./diagram/auto-scaling-stateless-architecture.html" />
 
 세션 데이터를 웹 계층에서 분리하고, 지속성 데이터 보관소에 저장하도록 하였다. 이 공유 저장소는 위 그림과 같이 NoSQL, 또는 Redis 같은 캐시 시스템이나 RDB일 수도 있다.
 

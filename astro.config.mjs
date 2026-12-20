@@ -8,6 +8,7 @@ import sitemap from '@astrojs/sitemap';
 import remarkGfm from 'remark-gfm';
 import astroMermaid from 'astro-mermaid';
 import rehypeImageAttrs from './src/plugins/rehype-image-attrs.mjs';
+import remarkIncludeHtml from './src/plugins/remark-include-html.mjs';
 
 const CONTENT_ROOT = './src/content/docs';
 
@@ -59,7 +60,7 @@ const lastModMap = buildLastModMap();
 // https://astro.build/config
 export default defineConfig({
 	markdown: {
-        remarkPlugins: [remarkGfm],
+        remarkPlugins: [remarkGfm, remarkIncludeHtml],
         rehypePlugins: [rehypeImageAttrs],
     },
     integrations: [

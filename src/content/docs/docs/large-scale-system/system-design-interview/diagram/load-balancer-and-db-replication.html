@@ -1,0 +1,340 @@
+<div class="not-content load-balancer-and-db-replication-diagram">
+  <style>
+    .load-balancer-and-db-replication-diagram {
+      --color-paper:   #f5f5f5;
+      --color-ink:     #2d3142;
+      --color-muted:   #4f5d75;
+      --color-soft:    #5a6580;
+      --color-accent:  #bf4520;
+      --color-link:    #2e5aa8;
+      --font-sans:     'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif', 'Noto Serif KR', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+
+      width: 100%;
+      margin: 2rem 0;
+      overflow-x: auto;
+      border-radius: 8px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+
+    .load-balancer-and-db-replication-diagram .diagram-container {
+      width: 100%;
+      background: var(--color-paper);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .load-balancer-and-db-replication-diagram svg {
+      width: 100%;
+      height: auto;
+      max-width: 100%;
+      display: block;
+    }
+  </style>
+
+  <div class="diagram-container">
+    <svg viewBox="0 0 960 760" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="lb-db-rep-title lb-db-rep-desc">
+      <title id="lb-db-rep-title">로드밸런서 및 데이터베이스 다중화 종합 아키텍처</title>
+      <desc id="lb-db-rep-desc">사용자 단말이 DNS를 통해 IP를 획득하고 로드밸런서로 웹/API 요청을 전달하면, 로드밸런서가 웹 계층의 서버 1과 서버 2로 트래픽을 분산하고, 각 웹 서버는 주 데이터베이스에 쓰기 연산을, 부 데이터베이스에 읽기 연산을 수행하며 주-부 DB 간 다중화가 이루어지는 아키텍처 다이어그램입니다.</desc>
+      <defs>
+        <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/>
+        </marker>
+        <marker id="arrow-start" markerWidth="8" markerHeight="6" refX="1" refY="3" orient="auto">
+          <polygon points="8 0, 0 3, 8 6" fill="#4f5d75"/>
+        </marker>
+        <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#bf4520"/>
+        </marker>
+        <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/>
+        </marker>
+      </defs>
+
+      <!-- 1. Clean paper background -->
+      <rect width="100%" height="100%" fill="#f5f5f5"/>
+
+      <!-- 2. Zones (drawn before arrows and nodes) -->
+      <!-- Zone 1: 사용자 단말 (solid boundary) -->
+      <rect x="60" y="36" width="480" height="144" rx="8"
+            fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+      <rect x="76" y="40" width="84" height="16" rx="2" fill="#f5f5f5"/>
+      <text x="118" y="52" fill="#5a6580" font-size="12" font-weight="500"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
+            text-anchor="middle">사용자 단말</text>
+
+      <!-- Zone 2: 웹 계층 (dashed boundary) -->
+      <rect x="140" y="316" width="536" height="144" rx="8"
+            fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.28)" stroke-width="1" stroke-dasharray="5,4"/>
+      <rect x="156" y="320" width="68" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="190" y="329" fill="#5a6580" font-size="8" font-weight="500"
+            font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.14em">웹 계층</text>
+
+      <!-- Zone 3: 데이터 계층 (dashed boundary) -->
+      <rect x="100" y="532" width="616" height="144" rx="8"
+            fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.28)" stroke-width="1" stroke-dasharray="5,4"/>
+      <rect x="116" y="536" width="76" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="154" y="545" fill="#5a6580" font-size="8" font-weight="500"
+            font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.14em">데이터 계층</text>
+
+      <!-- 3. Connectors / Arrows (drawn before nodes) -->
+      <!-- 사용자 단말 -> DNS (Query: www.mysite.com) -->
+      <line x1="540" y1="92" x2="720" y2="92"
+            stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+
+      <!-- DNS -> 사용자 단말 (Return: IP 주소) -->
+      <line x1="720" y1="124" x2="540" y2="124"
+            stroke="#4f5d75" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+
+      <!-- 웹 브라우저 -> 로드밸런서 (www.mysite.com) -->
+      <path d="M 172,164 V 188 Q 172,196 180,196 H 360 Q 368,196 368,204 V 212"
+            fill="none" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+
+      <!-- 모바일 앱 -> 로드밸런서 (api.mysite.com) -->
+      <path d="M 420,164 V 188 Q 420,196 428,196 H 440 Q 448,196 448,204 V 212"
+            fill="none" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+
+      <!-- 로드밸런서 -> 서버 1 (L-path) -->
+      <path d="M 368,284 V 308 Q 368,316 360,316 H 278 Q 270,316 270,324 V 348"
+            fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+      <!-- 로드밸런서 -> 서버 2 (L-path) -->
+      <path d="M 448,284 V 308 Q 448,316 456,316 H 538 Q 546,316 546,324 V 348"
+            fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+      <!-- 서버 1 -> 주 데이터베이스 (쓰기 연산, Focal Accent) -->
+      <path d="M 220,436 V 472 Q 220,480 212,480 H 208 Q 200,480 200,488 V 564"
+            fill="none" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+
+      <!-- 서버 2 -> 주 데이터베이스 (쓰기 연산, Focal Accent) - 수평 구간 y=480 -->
+      <path d="M 500,436 V 472 Q 500,480 492,480 H 288 Q 280,480 280,488 V 564"
+            fill="none" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+
+      <!-- 서버 1 -> 부 데이터베이스 (읽기 연산) - x=320, y=480 지점에서 쓰기 라인을 호(hop/bridge)로 통과 -->
+      <path d="M 320,436 V 472 a 8,8 0 0,0 0,16 V 496 Q 320,504 328,504 H 528 Q 536,504 536,512 V 564"
+            fill="none" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+
+      <!-- 서버 2 -> 부 데이터베이스 (읽기 연산) -->
+      <path d="M 600,436 V 496 Q 600,504 608,504 H 608 Q 616,504 616,512 V 564"
+            fill="none" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+
+      <!-- 주 데이터베이스 <-> 부 데이터베이스 (다중화 동기화) -->
+      <line x1="340" y1="608" x2="476" y2="608"
+            stroke="#4f5d75" stroke-width="1.2" marker-start="url(#arrow-start)" marker-end="url(#arrow)"/>
+
+      <!-- 4. Arrow Labels (opaque paper masks, 8px clear gap from strokes) -->
+      <!-- Label: www.mysite.com (DNS Query) -->
+      <rect x="580" y="70" width="108" height="18" rx="2" fill="#f5f5f5"/>
+      <text x="634" y="83" fill="#2e5aa8" font-size="10"
+            font-family="'Geist Mono', monospace" text-anchor="middle">www.mysite.com</text>
+
+      <!-- Label: IP 주소 (DNS Return) -->
+      <rect x="596" y="132" width="76" height="18" rx="2" fill="#f5f5f5"/>
+      <text x="634" y="145" fill="#4f5d75" font-size="11" font-weight="500"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
+            text-anchor="middle">IP 주소</text>
+
+      <!-- Label: www.mysite.com (to LB) -->
+      <rect x="212" y="174" width="108" height="18" rx="2" fill="#f5f5f5"/>
+      <text x="266" y="187" fill="#2e5aa8" font-size="10"
+            font-family="'Geist Mono', monospace" text-anchor="middle">www.mysite.com</text>
+
+      <!-- Label: api.mysite.com (to LB) -->
+      <rect x="452" y="174" width="104" height="18" rx="2" fill="#f5f5f5"/>
+      <text x="504" y="187" fill="#2e5aa8" font-size="10"
+            font-family="'Geist Mono', monospace" text-anchor="middle">api.mysite.com</text>
+
+      <!-- Label: 서버 1 -> 주 DB 쓰기 -->
+      <rect x="156" y="492" width="36" height="18" rx="2" fill="#f5f5f5"/>
+      <text x="174" y="505" fill="#bf4520" font-size="11" font-weight="500"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
+            text-anchor="middle">쓰기</text>
+
+      <!-- Label: 서버 2 -> 주 DB 쓰기 -->
+      <rect x="366" y="462" width="36" height="18" rx="2" fill="#f5f5f5"/>
+      <text x="384" y="475" fill="#bf4520" font-size="11" font-weight="500"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
+            text-anchor="middle">쓰기</text>
+
+      <!-- Label: 서버 1 -> 부 DB 읽기 -->
+      <rect x="422" y="512" width="36" height="18" rx="2" fill="#f5f5f5"/>
+      <text x="440" y="525" fill="#2e5aa8" font-size="11" font-weight="500"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
+            text-anchor="middle">읽기</text>
+
+      <!-- Label: 서버 2 -> 부 DB 읽기 -->
+      <rect x="628" y="492" width="36" height="18" rx="2" fill="#f5f5f5"/>
+      <text x="646" y="505" fill="#2e5aa8" font-size="11" font-weight="500"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
+            text-anchor="middle">읽기</text>
+
+      <!-- Label: DB 다중화 -->
+      <rect x="384" y="596" width="48" height="18" rx="2" fill="#f5f5f5"/>
+      <text x="408" y="609" fill="#4f5d75" font-size="11" font-weight="500"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
+            text-anchor="middle">다중화</text>
+
+      <!-- 5. Nodes -->
+      <!-- Node: 웹 브라우저 -->
+      <rect x="92" y="68" width="160" height="92" rx="6" fill="#f5f5f5"/>
+      <rect x="92" y="68" width="160" height="92" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+      <rect x="100" y="76" width="28" height="12" rx="2" fill="transparent" stroke="rgba(90,101,128,0.40)" stroke-width="0.8"/>
+      <text x="114" y="85" fill="#5a6580" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">WEB</text>
+      <g transform="translate(160, 84)" stroke="#2d3142" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+        <path d="M3 19l18 0"/>
+        <path d="M5 7a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v8a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1l0 -8"/>
+      </g>
+      <text x="172" y="130" fill="#2d3142" font-size="12" font-weight="600"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
+            text-anchor="middle">웹 브라우저</text>
+      <text x="172" y="148" fill="#4f5d75" font-size="9"
+            font-family="'Geist Mono', monospace" text-anchor="middle">www.mysite.com</text>
+
+      <!-- Node: 모바일 앱 -->
+      <rect x="340" y="68" width="160" height="92" rx="6" fill="#f5f5f5"/>
+      <rect x="340" y="68" width="160" height="92" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+      <rect x="348" y="76" width="28" height="12" rx="2" fill="transparent" stroke="rgba(90,101,128,0.40)" stroke-width="0.8"/>
+      <text x="362" y="85" fill="#5a6580" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">APP</text>
+      <g transform="translate(408, 84)" stroke="#2d3142" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+        <path d="M6 5a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2v-14"/>
+        <path d="M11 4h2"/>
+        <path d="M12 17v.01"/>
+      </g>
+      <text x="420" y="130" fill="#2d3142" font-size="12" font-weight="600"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
+            text-anchor="middle">모바일 앱</text>
+      <text x="420" y="148" fill="#4f5d75" font-size="9"
+            font-family="'Geist Mono', monospace" text-anchor="middle">api.mysite.com</text>
+
+      <!-- Node: DNS -->
+      <rect x="720" y="56" width="160" height="108" rx="6" fill="#f5f5f5"/>
+      <rect x="720" y="56" width="160" height="108" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+      <rect x="728" y="64" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.25)" stroke-width="0.8"/>
+      <text x="742" y="73" fill="#5a6580" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">EXT</text>
+      <g transform="translate(788, 76)" stroke="#2d3142" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+        <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/>
+        <path d="M3.6 9h16.8"/>
+        <path d="M3.6 15h16.8"/>
+        <path d="M11.5 3a17 17 0 0 0 0 18"/>
+        <path d="M12.5 3a17 17 0 0 1 0 18"/>
+      </g>
+      <text x="800" y="124" fill="#2d3142" font-size="12" font-weight="600"
+            font-family="'Geist', sans-serif" text-anchor="middle">DNS</text>
+      <text x="800" y="144" fill="#4f5d75" font-size="9"
+            font-family="'Geist Mono', monospace" text-anchor="middle">Name Resolution</text>
+
+      <!-- Node: 로드밸런서 -->
+      <rect x="328" y="212" width="160" height="72" rx="6" fill="#f5f5f5"/>
+      <rect x="328" y="212" width="160" height="72" rx="6" fill="rgba(45,49,66,0.03)" stroke="#2d3142" stroke-width="1"/>
+      <rect x="336" y="220" width="24" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+      <text x="348" y="229" fill="#5a6580" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">LB</text>
+      <g transform="translate(396, 220)" stroke="#2d3142" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+        <path d="M21 17h-8l-3.5 -5h-6.5"/>
+        <path d="M21 7h-8l-3.495 5"/>
+        <path d="M18 10l3 -3l-3 -3"/>
+        <path d="M18 20l3 -3l-3 -3"/>
+      </g>
+      <text x="408" y="260" fill="#2d3142" font-size="12" font-weight="600"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
+            text-anchor="middle">로드밸런서</text>
+      <text x="408" y="274" fill="#4f5d75" font-size="9"
+            font-family="'Geist Mono', monospace" text-anchor="middle">Load Balancer</text>
+
+      <!-- Node: 서버 1 -->
+      <rect x="180" y="348" width="180" height="88" rx="6" fill="#f5f5f5"/>
+      <rect x="180" y="348" width="180" height="88" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <rect x="188" y="356" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+      <text x="202" y="365" fill="#2d3142" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">SRV</text>
+      <g transform="translate(258, 356)" stroke="#2d3142" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+        <path d="M3 7a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3"/>
+        <path d="M3 15a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3l0 -2"/>
+        <path d="M7 8l0 .01"/>
+        <path d="M7 16l0 .01"/>
+      </g>
+      <text x="270" y="404" fill="#2d3142" font-size="12" font-weight="600"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
+            text-anchor="middle">서버 1</text>
+      <text x="270" y="422" fill="#4f5d75" font-size="9"
+            font-family="'Geist Mono', monospace" text-anchor="middle">Web Server 1</text>
+
+      <!-- Node: 서버 2 -->
+      <rect x="456" y="348" width="180" height="88" rx="6" fill="#f5f5f5"/>
+      <rect x="456" y="348" width="180" height="88" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <rect x="464" y="356" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+      <text x="478" y="365" fill="#2d3142" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">SRV</text>
+      <g transform="translate(534, 356)" stroke="#2d3142" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+        <path d="M3 7a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3"/>
+        <path d="M3 15a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3l0 -2"/>
+        <path d="M7 8l0 .01"/>
+        <path d="M7 16l0 .01"/>
+      </g>
+      <text x="546" y="404" fill="#2d3142" font-size="12" font-weight="600"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
+            text-anchor="middle">서버 2</text>
+      <text x="546" y="422" fill="#4f5d75" font-size="9"
+            font-family="'Geist Mono', monospace" text-anchor="middle">Web Server 2</text>
+
+      <!-- Node: 주 데이터베이스 (Focal Accent Store) -->
+      <rect x="140" y="564" width="200" height="88" rx="6" fill="#f5f5f5"/>
+      <rect x="140" y="564" width="200" height="88" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+      <rect x="148" y="572" width="36" height="12" rx="2" fill="transparent" stroke="rgba(191,69,32,0.50)" stroke-width="0.8"/>
+      <text x="166" y="581" fill="#bf4520" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">MASTER</text>
+      <g transform="translate(228, 574)" stroke="#bf4520" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+        <path d="M4 6a8 3 0 1 0 16 0a8 3 0 1 0 -16 0"/>
+        <path d="M4 6v6a8 3 0 0 0 16 0v-6"/>
+        <path d="M4 12v6a8 3 0 0 0 16 0v-6"/>
+      </g>
+      <text x="240" y="620" fill="#2d3142" font-size="12" font-weight="600"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
+            text-anchor="middle">주 데이터베이스</text>
+      <text x="240" y="638" fill="#4f5d75" font-size="9"
+            font-family="'Geist Mono', monospace" text-anchor="middle">Master DB · 쓰기 전용</text>
+
+      <!-- Node: 부 데이터베이스 (Store) -->
+      <rect x="476" y="564" width="200" height="88" rx="6" fill="#f5f5f5"/>
+      <rect x="476" y="564" width="200" height="88" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+      <rect x="484" y="572" width="32" height="12" rx="2" fill="transparent" stroke="rgba(79,93,117,0.40)" stroke-width="0.8"/>
+      <text x="500" y="581" fill="#5a6580" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">SLAVE</text>
+      <g transform="translate(564, 574)" stroke="#4f5d75" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+        <path d="M4 6a8 3 0 1 0 16 0a8 3 0 1 0 -16 0"/>
+        <path d="M4 6v6a8 3 0 0 0 16 0v-6"/>
+        <path d="M4 12v6a8 3 0 0 0 16 0v-6"/>
+      </g>
+      <text x="576" y="620" fill="#2d3142" font-size="12" font-weight="600"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
+            text-anchor="middle">부 데이터베이스</text>
+      <text x="576" y="638" fill="#4f5d75" font-size="9"
+            font-family="'Geist Mono', monospace" text-anchor="middle">Slave DB · 읽기 전용</text>
+
+      <!-- 6. Horizontal Legend Strip at the bottom -->
+      <line x1="40" y1="704" x2="920" y2="704" stroke="rgba(45,49,66,0.12)" stroke-width="0.8"/>
+      <text x="40" y="720" fill="#4f5d75" font-size="8" font-weight="500"
+            font-family="'Geist Mono', monospace" letter-spacing="0.18em">LEGEND</text>
+
+      <rect x="100" y="712" width="16" height="12" rx="2" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+      <text x="124" y="722" fill="#4f5d75" font-size="12" font-weight="500"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">사용자 단말</text>
+
+      <rect x="214" y="712" width="16" height="12" rx="2" fill="rgba(45,49,66,0.03)" stroke="#2d3142" stroke-width="1"/>
+      <text x="238" y="722" fill="#4f5d75" font-size="12" font-weight="500"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">로드밸런서 / DNS</text>
+
+      <rect x="366" y="712" width="16" height="12" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="390" y="722" fill="#4f5d75" font-size="12" font-weight="500"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">웹 서버 (1·2)</text>
+
+      <rect x="494" y="712" width="16" height="12" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+      <text x="518" y="722" fill="#4f5d75" font-size="12" font-weight="500"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">주 DB (쓰기)</text>
+
+      <rect x="618" y="712" width="16" height="12" rx="2" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+      <text x="642" y="722" fill="#4f5d75" font-size="12" font-weight="500"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">부 DB (읽기)</text>
+
+      <line x1="740" y1="718" x2="768" y2="718" stroke="#4f5d75" stroke-width="1.2" marker-start="url(#arrow-start)" marker-end="url(#arrow)"/>
+      <text x="776" y="722" fill="#4f5d75" font-size="12" font-weight="500"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">다중화 복제</text>
+    </svg>
+  </div>
+</div>

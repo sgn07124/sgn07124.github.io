@@ -1,0 +1,228 @@
+<div class="not-content stateful-architecture-diagram">
+  <style>
+    .stateful-architecture-diagram {
+      --color-paper:   #f5f5f5;
+      --color-ink:     #2d3142;
+      --color-muted:   #4f5d75;
+      --color-soft:    #5a6580;
+      --color-accent:  #bf4520;
+      --color-link:    #2e5aa8;
+      --font-sans:     'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif', 'Noto Serif KR', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+
+      width: 100%;
+      margin: 2rem 0;
+      overflow-x: auto;
+      border-radius: 8px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+
+    .stateful-architecture-diagram .diagram-container {
+      width: 100%;
+      background: var(--color-paper);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .stateful-architecture-diagram svg {
+      width: 100%;
+      height: auto;
+      max-width: 100%;
+      display: block;
+    }
+  </style>
+
+  <div class="diagram-container">
+    <svg viewBox="0 0 960 480" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="stateful-arch-title stateful-arch-desc">
+      <title id="stateful-arch-title">상태 정보 의존적인 아키텍처 (Stateful Architecture)</title>
+      <desc id="stateful-arch-desc">사용자 A, B, C의 세션 데이터와 프로파일 정보가 서버 1, 2, 3에 각각 개별적으로 분산 저장되어 있어, 클라이언트가 항상 상태를 보관하고 있는 특정 서버로만 HTTP 요청을 전송해야 하는 상태 종속적 아키텍처 다이어그램입니다.</desc>
+      <defs>
+        <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/>
+        </marker>
+        <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/>
+        </marker>
+      </defs>
+
+      <!-- 1. Clean paper background -->
+      <rect width="100%" height="100%" fill="#f5f5f5"/>
+
+      <!-- 2. Connectors / Arrows (drawn before nodes) -->
+      <!-- 사용자 A -> 서버 1 (수직 하향선) -->
+      <line x1="200" y1="128" x2="200" y2="200"
+            stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+
+      <!-- 사용자 B -> 서버 2 (수직 하향선) -->
+      <line x1="480" y1="128" x2="480" y2="200"
+            stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+
+      <!-- 사용자 C -> 서버 3 (수직 하향선) -->
+      <line x1="760" y1="128" x2="760" y2="200"
+            stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+
+      <!-- 3. Arrow Labels (opaque paper masks, 8px+ clear gap from strokes) -->
+      <!-- Label A: HTTP 요청 (x=200 오른쪽에 마스크 배치, x=208 시작으로 8px 여백) -->
+      <rect x="208" y="152" width="76" height="20" rx="2" fill="#f5f5f5"/>
+      <text x="246" y="166" fill="#2e5aa8" font-size="11" font-weight="500"
+            font-family="'Geist Mono', monospace" text-anchor="middle">http 요청</text>
+
+      <!-- Label B: HTTP 요청 (x=480 오른쪽에 마스크 배치) -->
+      <rect x="488" y="152" width="76" height="20" rx="2" fill="#f5f5f5"/>
+      <text x="526" y="166" fill="#2e5aa8" font-size="11" font-weight="500"
+            font-family="'Geist Mono', monospace" text-anchor="middle">http 요청</text>
+
+      <!-- Label C: HTTP 요청 (x=760 오른쪽에 마스크 배치) -->
+      <rect x="768" y="152" width="76" height="20" rx="2" fill="#f5f5f5"/>
+      <text x="806" y="166" fill="#2e5aa8" font-size="11" font-weight="500"
+            font-family="'Geist Mono', monospace" text-anchor="middle">http 요청</text>
+
+      <!-- 4. Nodes: Clients (Top Row) -->
+      <!-- 사용자 A -->
+      <rect x="128" y="48" width="144" height="80" rx="6" fill="#f5f5f5"/>
+      <rect x="128" y="48" width="144" height="80" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+      <rect x="136" y="56" width="28" height="12" rx="2" fill="transparent" stroke="rgba(90,101,128,0.40)" stroke-width="0.8"/>
+      <text x="150" y="65" fill="#5a6580" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">USER</text>
+      <g transform="translate(188, 56)" stroke="#2d3142" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+        <path d="M3 19l18 0"/>
+        <path d="M5 7a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v8a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1l0 -8"/>
+      </g>
+      <text x="200" y="104" fill="#2d3142" font-size="13" font-weight="600"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
+            text-anchor="middle">사용자 A</text>
+      <text x="200" y="120" fill="#4f5d75" font-size="9"
+            font-family="'Geist Mono', monospace" text-anchor="middle">Client A</text>
+
+      <!-- 사용자 B -->
+      <rect x="408" y="48" width="144" height="80" rx="6" fill="#f5f5f5"/>
+      <rect x="408" y="48" width="144" height="80" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+      <rect x="416" y="56" width="28" height="12" rx="2" fill="transparent" stroke="rgba(90,101,128,0.40)" stroke-width="0.8"/>
+      <text x="430" y="65" fill="#5a6580" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">USER</text>
+      <g transform="translate(468, 56)" stroke="#2d3142" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+        <path d="M3 19l18 0"/>
+        <path d="M5 7a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v8a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1l0 -8"/>
+      </g>
+      <text x="480" y="104" fill="#2d3142" font-size="13" font-weight="600"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
+            text-anchor="middle">사용자 B</text>
+      <text x="480" y="120" fill="#4f5d75" font-size="9"
+            font-family="'Geist Mono', monospace" text-anchor="middle">Client B</text>
+
+      <!-- 사용자 C -->
+      <rect x="688" y="48" width="144" height="80" rx="6" fill="#f5f5f5"/>
+      <rect x="688" y="48" width="144" height="80" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+      <rect x="696" y="56" width="28" height="12" rx="2" fill="transparent" stroke="rgba(90,101,128,0.40)" stroke-width="0.8"/>
+      <text x="710" y="65" fill="#5a6580" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">USER</text>
+      <g transform="translate(748, 56)" stroke="#2d3142" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+        <path d="M3 19l18 0"/>
+        <path d="M5 7a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v8a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1l0 -8"/>
+      </g>
+      <text x="760" y="104" fill="#2d3142" font-size="13" font-weight="600"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
+            text-anchor="middle">사용자 C</text>
+      <text x="760" y="120" fill="#4f5d75" font-size="9"
+            font-family="'Geist Mono', monospace" text-anchor="middle">Client C</text>
+
+      <!-- 5. Nodes: Stateful Servers (Bottom Row) -->
+      <!-- 서버 1 -->
+      <g>
+        <rect x="84" y="200" width="232" height="216" rx="8" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <!-- Header Section -->
+        <path d="M 84,208 Q 84,200 92,200 H 308 Q 316,200 316,208 V 244 H 84 Z" fill="rgba(45,49,66,0.03)"/>
+        <line x1="84" y1="244" x2="316" y2="244" stroke="#2d3142" stroke-width="0.8"/>
+        <text x="200" y="228" fill="#2d3142" font-size="14" font-weight="600"
+              font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
+              text-anchor="middle">서버 1</text>
+        <!-- Server Icon -->
+        <g transform="translate(188, 258)" stroke="#4f5d75" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+          <path d="M3 7a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3"/>
+          <path d="M3 15a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3l0 -2"/>
+          <path d="M7 8l0 .01"/>
+          <path d="M7 16l0 .01"/>
+        </g>
+        <!-- Session Data Bullets -->
+        <rect x="96" y="324" width="208" height="76" rx="4" fill="rgba(191,69,32,0.06)" stroke="rgba(191,69,32,0.30)" stroke-width="0.8"/>
+        <circle cx="112" cy="346" r="2.5" fill="#bf4520"/>
+        <text x="122" y="350" fill="#2d3142" font-size="11" font-weight="500"
+              font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">사용자 A에 대한 세션 데이터</text>
+        <circle cx="112" cy="378" r="2.5" fill="#bf4520"/>
+        <text x="122" y="382" fill="#2d3142" font-size="11" font-weight="500"
+              font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">사용자 A의 프로파일 이미지</text>
+      </g>
+
+      <!-- 서버 2 -->
+      <g>
+        <rect x="364" y="200" width="232" height="216" rx="8" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <!-- Header Section -->
+        <path d="M 364,208 Q 364,200 372,200 H 588 Q 596,200 596,208 V 244 H 364 Z" fill="rgba(45,49,66,0.03)"/>
+        <line x1="364" y1="244" x2="596" y2="244" stroke="#2d3142" stroke-width="0.8"/>
+        <text x="480" y="228" fill="#2d3142" font-size="14" font-weight="600"
+              font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
+              text-anchor="middle">서버 2</text>
+        <!-- Server Icon -->
+        <g transform="translate(468, 258)" stroke="#4f5d75" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+          <path d="M3 7a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3"/>
+          <path d="M3 15a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3l0 -2"/>
+          <path d="M7 8l0 .01"/>
+          <path d="M7 16l0 .01"/>
+        </g>
+        <!-- Session Data Bullets -->
+        <rect x="376" y="324" width="208" height="76" rx="4" fill="rgba(191,69,32,0.06)" stroke="rgba(191,69,32,0.30)" stroke-width="0.8"/>
+        <circle cx="392" cy="346" r="2.5" fill="#bf4520"/>
+        <text x="402" y="350" fill="#2d3142" font-size="11" font-weight="500"
+              font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">사용자 B에 대한 세션 데이터</text>
+        <circle cx="392" cy="378" r="2.5" fill="#bf4520"/>
+        <text x="402" y="382" fill="#2d3142" font-size="11" font-weight="500"
+              font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">사용자 B의 프로파일 이미지</text>
+      </g>
+
+      <!-- 서버 3 -->
+      <g>
+        <rect x="644" y="200" width="232" height="216" rx="8" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <!-- Header Section -->
+        <path d="M 644,208 Q 644,200 652,200 H 868 Q 876,200 876,208 V 244 H 644 Z" fill="rgba(45,49,66,0.03)"/>
+        <line x1="644" y1="244" x2="876" y2="244" stroke="#2d3142" stroke-width="0.8"/>
+        <text x="760" y="228" fill="#2d3142" font-size="14" font-weight="600"
+              font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
+              text-anchor="middle">서버 3</text>
+        <!-- Server Icon -->
+        <g transform="translate(748, 258)" stroke="#4f5d75" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+          <path d="M3 7a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3"/>
+          <path d="M3 15a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3l0 -2"/>
+          <path d="M7 8l0 .01"/>
+          <path d="M7 16l0 .01"/>
+        </g>
+        <!-- Session Data Bullets -->
+        <rect x="656" y="324" width="208" height="76" rx="4" fill="rgba(191,69,32,0.06)" stroke="rgba(191,69,32,0.30)" stroke-width="0.8"/>
+        <circle cx="672" cy="346" r="2.5" fill="#bf4520"/>
+        <text x="682" y="350" fill="#2d3142" font-size="11" font-weight="500"
+              font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">사용자 C에 대한 세션 데이터</text>
+        <circle cx="672" cy="378" r="2.5" fill="#bf4520"/>
+        <text x="682" y="382" fill="#2d3142" font-size="11" font-weight="500"
+              font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">사용자 C의 프로파일 이미지</text>
+      </g>
+
+      <!-- 6. Horizontal Legend Strip at the bottom -->
+      <line x1="40" y1="440" x2="920" y2="440" stroke="rgba(45,49,66,0.12)" stroke-width="0.8"/>
+      <text x="40" y="456" fill="#4f5d75" font-size="8" font-weight="500"
+            font-family="'Geist Mono', monospace" letter-spacing="0.18em">LEGEND</text>
+
+      <rect x="120" y="464" width="16" height="12" rx="2" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+      <text x="144" y="474" fill="#4f5d75" font-size="12" font-weight="500"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">클라이언트 (사용자 A·B·C)</text>
+
+      <rect x="310" y="464" width="16" height="12" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="334" y="474" fill="#4f5d75" font-size="12" font-weight="500"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">상태 보관 서버 (Stateful)</text>
+
+      <rect x="500" y="464" width="16" height="12" rx="2" fill="rgba(191,69,32,0.06)" stroke="rgba(191,69,32,0.40)" stroke-width="0.8"/>
+      <text x="524" y="474" fill="#bf4520" font-size="12" font-weight="500"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">서버 로컬 상태 데이터 (세션/프로파일)</text>
+
+      <line x1="770" y1="470" x2="798" y2="470" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+      <text x="806" y="474" fill="#4f5d75" font-size="12" font-weight="500"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">고정 세션 HTTP 요청</text>
+    </svg>
+  </div>
+</div>

@@ -1,0 +1,186 @@
+<div class="not-content stateless-architecture-diagram">
+  <style>
+    .stateless-architecture-diagram {
+      --color-paper:   #f5f5f5;
+      --color-ink:     #2d3142;
+      --color-muted:   #4f5d75;
+      --color-soft:    #5a6580;
+      --color-accent:  #bf4520;
+      --color-link:    #2e5aa8;
+      --font-sans:     'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif', 'Noto Serif KR', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+
+      width: 100%;
+      margin: 2rem 0;
+      overflow-x: auto;
+      border-radius: 8px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+
+    .stateless-architecture-diagram .diagram-container {
+      width: 100%;
+      background: var(--color-paper);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .stateless-architecture-diagram svg {
+      width: 100%;
+      height: auto;
+      max-width: 100%;
+      display: block;
+    }
+  </style>
+
+  <div class="diagram-container">
+    <svg viewBox="0 0 960 560" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="stateless-arch-title stateless-arch-desc">
+      <title id="stateless-arch-title">무상태 아키텍처 (Stateless Architecture)</title>
+      <desc id="stateless-arch-desc">사용자 A, B, C의 HTTP 요청이 임의의 웹 서버로 전달 가능하며, 서버는 상태 정보를 로컬이 아닌 물리적으로 분리된 공용 공유 저장소에서 가져오는 무상태 아키텍처 다이어그램입니다.</desc>
+      <defs>
+        <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/>
+        </marker>
+        <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/>
+        </marker>
+        <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#bf4520"/>
+        </marker>
+      </defs>
+
+      <!-- 1. Clean solid paper background (No dot grid) -->
+      <rect width="100%" height="100%" fill="#f5f5f5"/>
+
+      <!-- 2. Tier Zones -->
+      <!-- Web Tier Zone -->
+      <rect x="290" y="196" width="380" height="136" rx="10"
+            fill="none" stroke="#2d3142" stroke-width="1.2" stroke-dasharray="4 4"/>
+      <rect x="306" y="188" width="80" height="16" rx="2" fill="#f5f5f5"/>
+      <text x="346" y="200" fill="#5a6580" font-size="8" font-family="'Geist Mono', monospace"
+            text-anchor="middle" letter-spacing="0.1em">WEB TIER</text>
+
+      <!-- 3. Connectors (drawn before nodes) -->
+      <!-- User A -> Web Server Cluster -->
+      <path d="M 230,138 L 230,166 Q 230,174 238,174 L 392,174 Q 400,174 400,182 L 400,210"
+            fill="none" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+
+      <!-- User B -> Web Server Cluster (직선) -->
+      <line x1="480" y1="138" x2="480" y2="210"
+            stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+
+      <!-- User C -> Web Server Cluster -->
+      <path d="M 730,138 L 730,166 Q 730,174 722,174 L 568,174 Q 560,174 560,182 L 560,210"
+            fill="none" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+
+      <!-- Web Server Cluster -> Shared Storage (수직선) -->
+      <line x1="480" y1="316" x2="480" y2="390"
+            stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+
+      <!-- 4. Arrow Labels (opaque paper masks) -->
+      <rect x="270" y="165" width="76" height="18" rx="2" fill="#f5f5f5"/>
+      <text x="308" y="178" fill="#2e5aa8" font-size="10" font-family="'Geist Mono', monospace" text-anchor="middle">http 요청</text>
+
+      <rect x="488" y="165" width="76" height="18" rx="2" fill="#f5f5f5"/>
+      <text x="526" y="178" fill="#2e5aa8" font-size="10" font-family="'Geist Mono', monospace" text-anchor="middle">http 요청</text>
+
+      <rect x="650" y="165" width="76" height="18" rx="2" fill="#f5f5f5"/>
+      <text x="688" y="178" fill="#2e5aa8" font-size="10" font-family="'Geist Mono', monospace" text-anchor="middle">http 요청</text>
+
+      <!-- Label: 상태 정보 접근 -->
+      <rect x="492" y="344" width="94" height="20" rx="2" fill="#f5f5f5"/>
+      <text x="539" y="358" fill="#bf4520" font-size="11" font-weight="600"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">상태 정보 접근</text>
+
+      <!-- 5. Component Nodes -->
+      <!-- Node: User A -->
+      <rect x="140" y="50" width="180" height="88" rx="6" fill="#f5f5f5"/>
+      <rect x="140" y="50" width="180" height="88" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+      <rect x="148" y="58" width="44" height="12" rx="2" fill="transparent" stroke="rgba(90,101,128,0.40)" stroke-width="0.8"/>
+      <text x="170" y="67" fill="#5a6580" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">CLIENT</text>
+      <g transform="translate(218, 62)" stroke="#2d3142" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+        <path d="M3 19l18 0"/>
+        <path d="M5 7a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v8a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1l0 -8"/>
+      </g>
+      <text x="230" y="106" fill="#2d3142" font-size="13" font-weight="600"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">사용자 A</text>
+      <text x="230" y="124" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">Web Client</text>
+
+      <!-- Node: User B -->
+      <rect x="390" y="50" width="180" height="88" rx="6" fill="#f5f5f5"/>
+      <rect x="390" y="50" width="180" height="88" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+      <rect x="398" y="58" width="44" height="12" rx="2" fill="transparent" stroke="rgba(90,101,128,0.40)" stroke-width="0.8"/>
+      <text x="420" y="67" fill="#5a6580" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">CLIENT</text>
+      <g transform="translate(468, 62)" stroke="#2d3142" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+        <path d="M3 19l18 0"/>
+        <path d="M5 7a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v8a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1l0 -8"/>
+      </g>
+      <text x="480" y="106" fill="#2d3142" font-size="13" font-weight="600"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">사용자 B</text>
+      <text x="480" y="124" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">Web Client</text>
+
+      <!-- Node: User C -->
+      <rect x="640" y="50" width="180" height="88" rx="6" fill="#f5f5f5"/>
+      <rect x="640" y="50" width="180" height="88" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+      <rect x="648" y="58" width="44" height="12" rx="2" fill="transparent" stroke="rgba(90,101,128,0.40)" stroke-width="0.8"/>
+      <text x="670" y="67" fill="#5a6580" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">CLIENT</text>
+      <g transform="translate(718, 62)" stroke="#2d3142" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+        <path d="M3 19l18 0"/>
+        <path d="M5 7a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v8a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1l0 -8"/>
+      </g>
+      <text x="730" y="106" fill="#2d3142" font-size="13" font-weight="600"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">사용자 C</text>
+      <text x="730" y="124" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">Web Client</text>
+
+      <!-- Node: Web Server Cluster (무상태 웹 서버) -->
+      <rect x="310" y="218" width="340" height="98" rx="6" fill="#f5f5f5"/>
+      <rect x="310" y="218" width="340" height="98" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <rect x="318" y="226" width="62" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.30)" stroke-width="0.8"/>
+      <text x="349" y="235" fill="#5a6580" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">STATELESS</text>
+      <g transform="translate(468, 226)" stroke="#2d3142" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+        <path d="M3 4m0 3a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v0a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3z"/>
+        <path d="M3 12m0 3a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v0a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3z"/>
+        <path d="M7 8l.01 0"/>
+        <path d="M7 16l.01 0"/>
+      </g>
+      <text x="480" y="274" fill="#2d3142" font-size="14" font-weight="700"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">웹 서버</text>
+      <text x="480" y="294" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace" text-anchor="middle">서버 1 · 서버 2 · 서버 3 (임의 서버 처리 가능)</text>
+
+      <!-- Node: Shared Storage (공유 저장소) -->
+      <rect x="360" y="390" width="240" height="96" rx="6" fill="#f5f5f5"/>
+      <rect x="360" y="390" width="240" height="96" rx="6" fill="rgba(191,69,32,0.06)" stroke="#bf4520" stroke-width="1"/>
+      <rect x="368" y="398" width="76" height="12" rx="2" fill="transparent" stroke="rgba(191,69,32,0.50)" stroke-width="0.8"/>
+      <text x="406" y="407" fill="#bf4520" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">SHARED STORE</text>
+      <g transform="translate(468, 396)" stroke="#bf4520" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+        <path d="M4 6a8 3 0 1 0 16 0a8 3 0 1 0 -16 0"/>
+        <path d="M4 6v6a8 3 0 0 0 16 0v-6"/>
+        <path d="M4 12v6a8 3 0 0 0 16 0v-6"/>
+      </g>
+      <text x="480" y="446" fill="#2d3142" font-size="14" font-weight="700"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">공유 저장소</text>
+      <text x="480" y="466" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace" text-anchor="middle">RDB / NoSQL / Redis (상태 외부화)</text>
+
+      <!-- 6. Horizontal Legend Strip at the bottom -->
+      <line x1="40" y1="514" x2="920" y2="514" stroke="rgba(45,49,66,0.12)" stroke-width="0.8"/>
+      <text x="40" y="534" fill="#4f5d75" font-size="8" font-weight="500"
+            font-family="'Geist Mono', monospace" letter-spacing="0.18em">LEGEND</text>
+
+      <rect x="110" y="524" width="16" height="12" rx="2" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+      <text x="134" y="534" fill="#4f5d75" font-size="12" font-weight="500"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">클라이언트 단말</text>
+
+      <rect x="270" y="524" width="16" height="12" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="294" y="534" fill="#4f5d75" font-size="12" font-weight="500"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">무상태 웹 서버 (어떤 서버든 요청 수용)</text>
+
+      <rect x="540" y="524" width="16" height="12" rx="2" fill="rgba(191,69,32,0.06)" stroke="#bf4520" stroke-width="1"/>
+      <text x="564" y="534" fill="#bf4520" font-size="12" font-weight="500"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">지속성 공유 저장소 (세션/상태 외부화)</text>
+
+      <line x1="810" y1="530" x2="836" y2="530" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+      <text x="844" y="534" fill="#4f5d75" font-size="12" font-weight="500"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">HTTP 요청</text>
+    </svg>
+  </div>
+</div>

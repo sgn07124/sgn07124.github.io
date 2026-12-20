@@ -1,0 +1,218 @@
+<div class="not-content cdn-workflow-diagram">
+  <style>
+    .cdn-workflow-diagram {
+      --color-paper:   #f5f5f5;
+      --color-ink:     #2d3142;
+      --color-muted:   #4f5d75;
+      --color-soft:    #5a6580;
+      --color-accent:  #bf4520;
+      --color-link:    #2e5aa8;
+      --font-sans:     'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif', 'Noto Serif KR', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+
+      width: 100%;
+      margin: 2rem 0;
+      overflow-x: auto;
+      border-radius: 8px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+
+    .cdn-workflow-diagram .diagram-container {
+      width: 100%;
+      background: var(--color-paper);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .cdn-workflow-diagram svg {
+      width: 100%;
+      height: auto;
+      max-width: 100%;
+      display: block;
+    }
+  </style>
+
+  <div class="diagram-container">
+    <svg viewBox="0 0 960 560" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="cdn-wf-title cdn-wf-desc">
+      <title id="cdn-wf-title">CDN(콘텐츠 전송 네트워크) 동작 과정 아키텍처</title>
+      <desc id="cdn-wf-desc">사용자 A가 CDN에 이미지를 요청했을 때 캐시 미스가 발생하여 원본 서버에서 이미지를 가져와 캐싱한 후 반환하고, 이후 사용자 B의 동일 요청은 원본 서버를 거치지 않고 CDN 캐시에서 즉시 반환되는 과정을 보여주는 다이어그램입니다.</desc>
+      <defs>
+        <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/>
+        </marker>
+        <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#bf4520"/>
+        </marker>
+        <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/>
+        </marker>
+      </defs>
+
+      <!-- 1. Clean paper background -->
+      <rect width="100%" height="100%" fill="#f5f5f5"/>
+
+      <!-- 2. Connectors / Arrows (drawn before nodes) -->
+      <!-- [1. 사용자 A 요청]: 사용자 A -> CDN (Orthogonal L-path, Link Blue) -->
+      <path d="M 240,128 H 312 Q 320,128 320,136 V 236 Q 320,244 328,244 H 400"
+            fill="none" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+
+      <!-- [4. 사용자 A 반환]: CDN -> 사용자 A (Orthogonal L-path, Dashed Return) -->
+      <path d="M 400,268 H 352 Q 344,268 344,260 V 164 Q 344,156 336,156 H 240"
+            fill="none" stroke="#4f5d75" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+
+      <!-- [2. 캐시 미스 요청]: CDN -> 원본 서버 (상단 수평선, Dashed Accent) -->
+      <line x1="560" y1="252" x2="720" y2="252"
+            stroke="#bf4520" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow-accent)"/>
+
+      <!-- [3. 캐시 저장 응답]: 원본 서버 -> CDN (하단 수평선, Dashed Link Blue) -->
+      <line x1="720" y1="300" x2="560" y2="300"
+            stroke="#2e5aa8" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow-link)"/>
+
+      <!-- [5. 사용자 B 요청]: 사용자 B -> CDN (Orthogonal L-path, Link Blue) -->
+      <path d="M 240,400 H 312 Q 320,400 320,392 V 300 Q 320,292 328,292 H 400"
+            fill="none" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+
+      <!-- [6. 사용자 B 반환]: CDN -> 사용자 B (Orthogonal L-path, Dashed Return) -->
+      <path d="M 400,324 H 352 Q 344,324 344,332 V 420 Q 344,428 336,428 H 240"
+            fill="none" stroke="#4f5d75" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+
+      <!-- 3. Arrow Labels (opaque paper masks, 8px+ clear gap from strokes) -->
+      <!-- Label 1: 사용자 A image.png 액세스 (y=128 위쪽) -->
+      <rect x="246" y="98" width="124" height="20" rx="2" fill="#f5f5f5"/>
+      <text x="308" y="112" fill="#2e5aa8" font-size="11" font-weight="500"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
+            text-anchor="middle">1. image.png 액세스</text>
+
+      <!-- Label 4: 사용자 A image.png 반환 (y=156 아래쪽) -->
+      <rect x="246" y="168" width="116" height="20" rx="2" fill="#f5f5f5"/>
+      <text x="304" y="182" fill="#4f5d75" font-size="11" font-weight="500"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
+            text-anchor="middle">4. image.png 반환</text>
+
+      <!-- Label 2: 캐시 미스시 원본 서버 조회 (y=252 위쪽) -->
+      <rect x="568" y="202" width="144" height="38" rx="2" fill="#f5f5f5"/>
+      <text x="640" y="217" fill="#bf4520" font-size="11" font-weight="600"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
+            text-anchor="middle">2. 캐시 미스 (Miss)</text>
+      <text x="640" y="233" fill="#4f5d75" font-size="10"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
+            text-anchor="middle">원본 서버에서 파일 조회</text>
+
+      <!-- Label 3: 가져온 이미지 CDN 저장 (y=300 아래쪽) -->
+      <rect x="568" y="312" width="144" height="38" rx="2" fill="#f5f5f5"/>
+      <text x="640" y="327" fill="#2e5aa8" font-size="11" font-weight="600"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
+            text-anchor="middle">3. CDN 캐시 저장</text>
+      <text x="640" y="343" fill="#4f5d75" font-size="10"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
+            text-anchor="middle">가져온 이미지 캐싱 (TTL)</text>
+
+      <!-- Label 5: 사용자 B image.png 액세스 (y=400 위쪽) -->
+      <rect x="246" y="370" width="124" height="20" rx="2" fill="#f5f5f5"/>
+      <text x="308" y="384" fill="#2e5aa8" font-size="11" font-weight="500"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
+            text-anchor="middle">5. image.png 액세스</text>
+
+      <!-- Label 6: 사용자 B image.png 반환 (y=428 아래쪽) -->
+      <rect x="246" y="440" width="116" height="20" rx="2" fill="#f5f5f5"/>
+      <text x="304" y="454" fill="#4f5d75" font-size="11" font-weight="500"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
+            text-anchor="middle">6. image.png 반환</text>
+
+      <!-- 4. Nodes -->
+      <!-- Node 1: 사용자 A (Input/Client treatment) -->
+      <rect x="80" y="96" width="160" height="96" rx="6" fill="#f5f5f5"/>
+      <rect x="80" y="96" width="160" height="96" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+      <rect x="88" y="104" width="28" height="12" rx="2" fill="transparent" stroke="rgba(90,101,128,0.40)" stroke-width="0.8"/>
+      <text x="102" y="113" fill="#5a6580" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">USER</text>
+      <g transform="translate(148, 108)" stroke="#2d3142" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+        <path d="M3 19l18 0"/>
+        <path d="M5 7a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v8a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1l0 -8"/>
+      </g>
+      <text x="160" y="160" fill="#2d3142" font-size="13" font-weight="600"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
+            text-anchor="middle">사용자 A</text>
+      <text x="160" y="178" fill="#4f5d75" font-size="9"
+            font-family="'Geist Mono', monospace" text-anchor="middle">Client · Cache Miss</text>
+
+      <!-- Node 2: 사용자 B (Input/Client treatment) -->
+      <rect x="80" y="368" width="160" height="96" rx="6" fill="#f5f5f5"/>
+      <rect x="80" y="368" width="160" height="96" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+      <rect x="88" y="376" width="28" height="12" rx="2" fill="transparent" stroke="rgba(90,101,128,0.40)" stroke-width="0.8"/>
+      <text x="102" y="385" fill="#5a6580" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">USER</text>
+      <g transform="translate(148, 380)" stroke="#2d3142" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+        <path d="M3 19l18 0"/>
+        <path d="M5 7a1 1 0 0 1 1 -1h12a1 1 0 0 1 1 1v8a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1l0 -8"/>
+      </g>
+      <text x="160" y="432" fill="#2d3142" font-size="13" font-weight="600"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
+            text-anchor="middle">사용자 B</text>
+      <text x="160" y="450" fill="#4f5d75" font-size="9"
+            font-family="'Geist Mono', monospace" text-anchor="middle">Client · Cache Hit</text>
+
+      <!-- Node 3: CDN (Focal Accent treatment) -->
+      <rect x="400" y="216" width="160" height="128" rx="6" fill="#f5f5f5"/>
+      <rect x="400" y="216" width="160" height="128" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+      <rect x="408" y="224" width="32" height="12" rx="2" fill="transparent" stroke="rgba(191,69,32,0.50)" stroke-width="0.8"/>
+      <text x="424" y="233" fill="#bf4520" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">EDGE</text>
+      <g transform="translate(468, 230)" stroke="#bf4520" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+        <path d="M19.5 7a9 9 0 0 0 -7.5 -4a8.991 8.991 0 0 0 -7.484 4"/>
+        <path d="M11.5 3a16.989 16.989 0 0 0 -1.826 4"/>
+        <path d="M12.5 3a16.989 16.989 0 0 1 1.828 4"/>
+        <path d="M19.5 17a9 9 0 0 1 -7.5 4a8.991 8.991 0 0 1 -7.484 -4"/>
+        <path d="M11.5 21a16.989 16.989 0 0 1 -1.826 -4"/>
+        <path d="M12.5 21a16.989 16.989 0 0 0 1.828 -4"/>
+        <path d="M2 10l1 4l1.5 -4l1.5 4l1 -4"/>
+        <path d="M17 10l1 4l1.5 -4l1.5 4l1 -4"/>
+        <path d="M9.5 10l1 4l1.5 -4l1.5 4l1 -4"/>
+      </g>
+      <text x="480" y="296" fill="#2d3142" font-size="14" font-weight="600"
+            font-family="'Geist', sans-serif" text-anchor="middle">CDN</text>
+      <text x="480" y="318" fill="#4f5d75" font-size="9"
+            font-family="'Geist Mono', monospace" text-anchor="middle">Edge Cache Network</text>
+
+      <!-- Node 4: 원본 서버 (Backend treatment) -->
+      <rect x="720" y="216" width="160" height="128" rx="6" fill="#f5f5f5"/>
+      <rect x="720" y="216" width="160" height="128" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <rect x="728" y="224" width="36" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+      <text x="746" y="233" fill="#2d3142" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">ORIGIN</text>
+      <g transform="translate(788, 230)" stroke="#2d3142" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+        <path d="M3 7a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3"/>
+        <path d="M3 15a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v2a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3l0 -2"/>
+        <path d="M7 8l0 .01"/>
+        <path d="M7 16l0 .01"/>
+      </g>
+      <text x="800" y="296" fill="#2d3142" font-size="14" font-weight="600"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
+            text-anchor="middle">서버</text>
+      <text x="800" y="318" fill="#4f5d75" font-size="9"
+            font-family="'Geist Mono', monospace" text-anchor="middle">Origin Server (Web / S3)</text>
+
+      <!-- 5. Horizontal Legend Strip at the bottom -->
+      <line x1="40" y1="492" x2="920" y2="492" stroke="rgba(45,49,66,0.12)" stroke-width="0.8"/>
+      <text x="40" y="508" fill="#4f5d75" font-size="8" font-weight="500"
+            font-family="'Geist Mono', monospace" letter-spacing="0.18em">LEGEND</text>
+
+      <rect x="100" y="516" width="16" height="12" rx="2" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+      <text x="124" y="526" fill="#4f5d75" font-size="12" font-weight="500"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">사용자 단말 (A·B)</text>
+
+      <rect x="246" y="516" width="16" height="12" rx="2" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+      <text x="270" y="526" fill="#4f5d75" font-size="12" font-weight="500"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">CDN (Edge Focal)</text>
+
+      <rect x="394" y="516" width="16" height="12" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="418" y="526" fill="#4f5d75" font-size="12" font-weight="500"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">원본 서버 (Origin)</text>
+
+      <line x1="560" y1="522" x2="588" y2="522" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+      <text x="596" y="526" fill="#4f5d75" font-size="12" font-weight="500"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">액세스 / 저장 요청</text>
+
+      <line x1="720" y1="522" x2="748" y2="522" stroke="#4f5d75" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+      <text x="756" y="526" fill="#4f5d75" font-size="12" font-weight="500"
+            font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">콘텐츠 응답 반환</text>
+    </svg>
+  </div>
+</div>
